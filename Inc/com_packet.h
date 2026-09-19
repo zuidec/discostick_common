@@ -70,6 +70,11 @@ typedef struct __attribute__((packed)) com_packet_t	{
 	uint8_t payload[COM_PACKET_PAYLOAD_SIZE];
 }com_packet_t;
 
+typedef struct com_packet_result_t {
+    packet_type_t type;
+    uint32_t bytes_consumed;
+} com_packet_result_t;
+
 typedef enum standard_crc32_t	{
 	ACK_CRC32 = 0xABCD001,
 	NACK_CRC32 = 0xABCD002
@@ -82,7 +87,7 @@ void com_packet_create_cmd(com_packet_t* packet, com_addr_t addr, cmd_type_t com
 cmd_type_t com_packet_get_cmd(com_packet_t* packet);
 void com_packet_create_special(com_packet_t* packet, com_addr_t addr, packet_type_t packet_type, uint8_t* para_data, uint32_t para_size);
 void com_packet_clear(com_packet_t* packet);
-packet_type_t com_packet_parse(com_packet_t* packet, uint8_t* data, uint32_t size);
+com_packet_result_t com_packet_parse(com_packet_t* packet, uint8_t* data, uint32_t size);
 
 #ifdef __cplusplus
 }

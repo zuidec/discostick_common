@@ -277,21 +277,23 @@ void com_packet_create_special(com_packet_t* packet, com_addr_t addr, packet_typ
     }
 }
 
-packet_type_t com_packet_parse(com_packet_t* packet, uint8_t* data, uint32_t size){
+com_packet_result_t com_packet_parse(com_packet_t* packet, uint8_t* data, uint32_t size){
+    com_packet_result_t result = { COM_PACKET_FALSE, 0 };
     if(required_cb_registered != true)   {
         cp_assert();
-        return COM_PACKET_NOINIT;
+        result.type = COM_PACKET_NOINIT;
+        return result;
     }
 	uint32_t index = 0;
-	packet_type_t retval = COM_PACKET_FALSE;
 	if(size < COM_PACKET_HEADER_SIZE){
-		return retval;
+		return result;
 	}
 
     uint32_t timeout_counter = get_tick();
-	while((index + COM_PACKET_HEADER_SIZE) <= size && retval==COM_PACKET_FALSE){
+	while((index + COM_PACKET_HEADER_SIZE) <= size &&
+	      (result.type==COM_PACKET_FALSE || result.type==COM_PACKET_BAD_CRC)){
         if(get_tick()-timeout_counter > cp_timeout)  {
-            retval = COM_PACKET_TIMEOUT;
+            result.type = COM_PACKET_TIMEOUT;
         }
 		if(data[index+CP_VER_OFFSET] == COM_PACKET_VERSION)	{
             uint32_t test_size = u8_to_u32(&data[index+CP_PSIZE_OFFSET]);
@@ -307,78 +309,74 @@ packet_type_t com_packet_parse(com_packet_t* packet, uint8_t* data, uint32_t siz
 				 	 case COM_PACKET_NORMAL:
 				 		 calc_crc = crc32_calc((uint32_t*)&data[index+CP_PLOAD_OFFSET],data[index+CP_PLEN_OFFSET]/sizeof(uint32_t));
 				 		 if(calc_crc==test_crc)	{
-				 			 retval = type;
+				 			 result.type = type;
                              cp_buf_to_packet(packet, &data[index]);
 				 		 }
 				 		 break;
 				 	 case COM_PACKET_CMD:
 				 		 calc_crc = crc32_calc((uint32_t*)&data[index+CP_PLOAD_OFFSET],data[index+CP_PLEN_OFFSET]/sizeof(uint32_t));
                         if(calc_crc==test_crc)	{
-				 			 retval = type;
+				 			 result.type = type;
                              cp_buf_to_packet(packet, &data[index]);
 				 		 }
                         else   {
-                             retval = COM_PACKET_BAD_CRC;
+                             result.type = COM_PACKET_BAD_CRC;
                          }
 				 		 break;
 				 	 case COM_PACKET_ACK:
                         if(test_crc == ACK_CRC32){
-				 			 retval = type;
+				 			 result.type = type;
 				 		 }
                         else   {
-                             retval = COM_PACKET_BAD_CRC;
+                             result.type = COM_PACKET_BAD_CRC;
                          }
 				 		 break;
 				 	 case COM_PACKET_NACK:
                         if(test_crc == NACK_CRC32){
-				 			 retval = type;
+				 			 result.type = type;
 				 		 }
                         else   {
-                             retval = COM_PACKET_BAD_CRC;
+                             result.type = COM_PACKET_BAD_CRC;
                          }
 				 		 break;
                      case COM_PACKET_POS:
                         if(calc_crc == test_crc){
-				 			 retval = type;
+				 			 result.type = type;
                              cp_buf_to_packet(packet, &data[index]);
 				 		 }
                         else   {
-                             retval = COM_PACKET_BAD_CRC;
+                             result.type = COM_PACKET_BAD_CRC;
                          }
 				 		 break;
                      case COM_PACKET_CAL_FACTOR:
                         if(calc_crc == test_crc){
-				 			 retval = type;
+				 			 result.type = type;
                              cp_buf_to_packet(packet, &data[index]);
 				 		 }
                         else   {
-                             retval = COM_PACKET_BAD_CRC;
+                             result.type = COM_PACKET_BAD_CRC;
                          }
 				 		 break;
                      case COM_PACKET_DEVICES:
                         if(calc_crc == test_crc){
-				 			 retval = type;
+				 			 result.type = type;
                              cp_buf_to_packet(packet, &data[index]);
 				 		 }
                         else   {
-                             retval = COM_PACKET_BAD_CRC;
+                             result.type = COM_PACKET_BAD_CRC;
                          }
 				 		 break;
 				 	 default:
-                         retval = COM_PACKET_FALSE;
+                         result.type = COM_PACKET_FALSE;
 					 	 break;
+				 }
+
+				 if(result.type != COM_PACKET_FALSE && result.type != COM_PACKET_BAD_CRC) {
+					 result.bytes_consumed = index + test_size;
 				 }
 			 }
 		}
 		index++;
 	}
-	return retval;
+	return result;
 }
-/* delete this function if no weird errors
-uint32_t bind_access(uint32_t index, uint32_t buffer_size)	{
-	if(index < buffer_size){
-		return index;
-	}
-	 return 0xFFFFFFFF;
-}
-*/

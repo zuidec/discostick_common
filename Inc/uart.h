@@ -52,6 +52,11 @@ typedef struct	{
 	volatile uint32_t dma_index;
 	volatile uint32_t last_dma_size;
 	uint32_t unread_bytes;
+    volatile uint32_t rx_restart_failures;
+    volatile uint32_t dma_error_count;
+    volatile uint32_t rx_overrun_count;
+    volatile uint32_t rx_noise_count;
+    volatile uint32_t rx_framing_count;
 
 }uart_handle_t;
 

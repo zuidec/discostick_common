@@ -41,8 +41,11 @@ uart_status_t uart_init(uart_handle_t *uart, UART_HandleTypeDef *h_uart) {
 	uart->dma_index = 0;
 	uart->rxlock = false;
     HAL_UART_Abort(h_uart);
-	HAL_StatusTypeDef ret = HAL_UARTEx_ReceiveToIdle_DMA(h_uart, (uint8_t*)uart->dma_buffer, DMA_BUF_SIZE);
-	uart->status = UART_OK;
+	if (HAL_UARTEx_ReceiveToIdle_DMA(h_uart, (uint8_t*)uart->dma_buffer, DMA_BUF_SIZE) == HAL_OK) {
+		uart->status = UART_OK;
+	} else {
+		uart->status = UART_RX_FAIL;
+	}
 
 	return uart->status;
 }
@@ -77,14 +80,23 @@ uart_status_t uart_update(uart_handle_t *uart) {
 		return uart->status;
 	}
 
-	uart->unread_bytes = fifo_bytes_available(&uart->rx_fifo);
-	if (uart->unread_bytes > UART_BUFFER_SIZE) {
-		uart->status = UART_RX_FULL;
+	if (uart->status == UART_RX_FAIL) {
+		uart->dma_index = 0;
+		if (HAL_UARTEx_ReceiveToIdle_DMA(uart->huart, (uint8_t*)uart->dma_buffer, DMA_BUF_SIZE) == HAL_OK) {
+			uart->status = UART_OK;
+		} else {
+			uart->rx_restart_failures++;
+		}
 	}
+
+	uart->unread_bytes = fifo_bytes_available(&uart->rx_fifo);
+
+	///
+	///	(TODO) Figure out how to handle a missed transmission
+	///
+	uint32_t primask = __get_PRIMASK();
+	__disable_irq();
 	if (uart->tx_remaining > 0 && uart->tx_busy != true) {
-		///
-		///	(TODO) Figure out how to handle a missed transmission
-		///
 		uart->tx_busy = true;
 		if (uart->tx_remaining > UART_BUFFER_SIZE - uart->tx_fifo.read_index) {
 			uart->tx_size = UART_BUFFER_SIZE - uart->tx_fifo.read_index;
@@ -104,6 +116,7 @@ uart_status_t uart_update(uart_handle_t *uart) {
 		}
 
 	}
+	__set_PRIMASK(primask);
 
 	return uart->status;
 }
@@ -125,6 +138,8 @@ uint32_t uart_write(uart_handle_t *uart, uint8_t *data, uint32_t size) {
 		return 0;
 	}
 	uint32_t ret = 0;
+	uint32_t primask = __get_PRIMASK();
+	__disable_irq();
 	if (true != (uart->tx_busy)) {
 		uart->tx_busy = true;
 		if (size >= UART_BUFFER_SIZE) {
@@ -152,7 +167,6 @@ uint32_t uart_write(uart_handle_t *uart, uint8_t *data, uint32_t size) {
 		HAL_UART_Transmit_DMA(uart->huart,
 		        &uart->tx_buffer[uart->tx_fifo.read_index], uart->tx_size);
 	} else {
-		// (TODO) handle this, could get goofy if dma is running and changing things in interrupt
 		if (size > UART_BUFFER_SIZE) {
 			ret = fifo_write(&uart->tx_fifo, data, UART_BUFFER_SIZE);
 		} else {
@@ -164,6 +178,7 @@ uint32_t uart_write(uart_handle_t *uart, uint8_t *data, uint32_t size) {
         }
 		uart->tx_waiting = true;
 	}
+	__set_PRIMASK(primask);
 	return ret;
 }
 
@@ -184,6 +199,8 @@ void uart_write_packet(uart_handle_t *uart, com_packet_t *packet) {
 	 HAL_UART_Transmit_DMA(uart->huart, uart->tx_buffer, packet->packet_size.value);
 	 }*/
 	uint32_t ret = 0;
+	uint32_t primask = __get_PRIMASK();
+	__disable_irq();
 	if (true != (uart->tx_busy)) {
 		if (u8_to_u32(packet->packet_size) >= UART_BUFFER_SIZE) {
 			ret = fifo_write(&uart->tx_fifo, (uint8_t*) packet,
@@ -213,7 +230,6 @@ void uart_write_packet(uart_handle_t *uart, com_packet_t *packet) {
 		HAL_UART_Transmit_DMA(uart->huart,
 		        &uart->tx_buffer[uart->tx_fifo.read_index], uart->tx_size);
 	} else {
-		// (TODO) handle this, could get goofy if dma is running and changing things in interrupt
 		if (u8_to_u32(packet->packet_size)> UART_BUFFER_SIZE) {
 			ret = fifo_write(&uart->tx_fifo, (uint8_t*) packet,
 			        UART_BUFFER_SIZE);
@@ -227,6 +243,7 @@ void uart_write_packet(uart_handle_t *uart, com_packet_t *packet) {
 		}
 		uart->tx_waiting = true;
 	}
+	__set_PRIMASK(primask);
 	return;
 }
 
@@ -337,4 +354,42 @@ void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart) {
         }
     }
 }
+
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)   {
+    uart_handle_t *uart = get_uart_handle(huart);
+    if (uart == NULL) {
+        return;
+    }
+
+    if (huart->ErrorCode & HAL_UART_ERROR_ORE) {
+        uart->rx_overrun_count++;
+    }
+    if (huart->ErrorCode & HAL_UART_ERROR_NE) {
+        uart->rx_noise_count++;
+    }
+    if (huart->ErrorCode & HAL_UART_ERROR_FE) {
+        uart->rx_framing_count++;
+    }
+
+    // TX and RX are both aborted in a DMA error
+    if (huart->ErrorCode & HAL_UART_ERROR_DMA) {
+        uart->dma_error_count++;
+        uint32_t primask = __get_PRIMASK();
+        __disable_irq();
+        if (uart->tx_busy) {
+            fifo_push_read_index(&uart->tx_fifo, uart->tx_size);
+            uart->tx_size = 0;
+            uart->tx_busy = false;
+        }
+        __set_PRIMASK(primask);
+    }
+
+    huart->ErrorCode = HAL_UART_ERROR_NONE;
+
+    uart->dma_index = 0;
+    if (HAL_UARTEx_ReceiveToIdle_DMA(huart, (uint8_t*)uart->dma_buffer, DMA_BUF_SIZE) != HAL_OK) {
+        uart->status = UART_RX_FAIL;
+    }
+}
+
 
