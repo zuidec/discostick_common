@@ -47,6 +47,7 @@ int32_t w25q_init(bus_t* flash_dev)   {
     volatile uint32_t jedec_id = w25q_get_jedec_id(flash_dev);
     if(jedec_id != W25Q_JEDEC_ID)	{
       ret = W25Q_ERR_BADID;
+      log_error("%sinit - ERR_BADID", LOG_PREFIX);
     }
     uint8_t sr = 0x00;
 

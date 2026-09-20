@@ -9,12 +9,14 @@ DISCO_COMMON_SRCS := \
 	Src/bitutils.c \
 	Src/com_packet.c \
 	Src/dev_id_strings.c \
+	Src/fault_log.c \
 	Src/fifo.c \
 	Src/input_filter.c \
 	Src/lfs_conf.c \
 	Src/logger.c \
 	Src/nanoprintf.c \
 	Src/spi_bus.c \
+	Src/qspi_bus.c \
 	Src/stepper.c \
 	Src/uart.c \
 	Src/w25qxx.c

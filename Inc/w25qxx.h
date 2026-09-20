@@ -22,8 +22,8 @@
      * which is reflected here
      ********************************************/
 //#define M_VARIANT
-//#define W25Q16
-#define W25Q64
+#define W25Q16
+//#define W25Q64
 
 #if (!defined W25Q16) && (!defined W25Q64)
 #error Flash device not defined, please select the desired device type

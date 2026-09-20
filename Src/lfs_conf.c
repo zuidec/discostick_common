@@ -315,8 +315,7 @@ int32_t load_calibration(uint8_t axis, uint8_t* data, uint32_t size){
             break;
         case AXIS_THRUST:
             if(result >= 0) {
-                result = lfs_file_open(&flash_fs, &config_file, THRUST_CONFIG_FILENAME, LFS_O_RDONLY );
-                result = lfs_file_opencfg(&flash_fs, &config_file, ROLL_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg );
+                result = lfs_file_opencfg(&flash_fs, &config_file, THRUST_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg );
                 if(result < 0)  {
                     log_file_open_error(THRUST_CONFIG_FILENAME, result);
                 }
@@ -335,8 +334,7 @@ int32_t load_calibration(uint8_t axis, uint8_t* data, uint32_t size){
             break;
         case AXIS_YAW:
             if(result >= 0) {
-                result = lfs_file_open(&flash_fs, &config_file, YAW_CONFIG_FILENAME, LFS_O_RDONLY );
-                result = lfs_file_opencfg(&flash_fs, &config_file, ROLL_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg );
+                result = lfs_file_opencfg(&flash_fs, &config_file, YAW_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg );
                 if(result < 0)  {
                     log_file_open_error(YAW_CONFIG_FILENAME, result);
                 }
@@ -355,8 +353,7 @@ int32_t load_calibration(uint8_t axis, uint8_t* data, uint32_t size){
             break;
         case AXIS_L_BRAKE:
             if(result >= 0) {
-                result = lfs_file_open(&flash_fs, &config_file, L_BRAKE_CONFIG_FILENAME, LFS_O_RDONLY );
-                result = lfs_file_opencfg(&flash_fs, &config_file, ROLL_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg );
+                result = lfs_file_opencfg(&flash_fs, &config_file, L_BRAKE_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg );
                 if(result < 0)  {
                     log_file_open_error(L_BRAKE_CONFIG_FILENAME, result);
                 }
@@ -375,8 +372,7 @@ int32_t load_calibration(uint8_t axis, uint8_t* data, uint32_t size){
             break;
         case AXIS_R_BRAKE:
             if(result >= 0) {
-                result = lfs_file_open(&flash_fs, &config_file, R_BRAKE_CONFIG_FILENAME, LFS_O_RDONLY );
-                result = lfs_file_opencfg(&flash_fs, &config_file, ROLL_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg );
+                result = lfs_file_opencfg(&flash_fs, &config_file, R_BRAKE_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg );
                 if(result < 0)  {
                     log_file_open_error(R_BRAKE_CONFIG_FILENAME, result);
                 }
@@ -553,7 +549,74 @@ int32_t save_calibration(uint8_t axis, uint8_t* data, uint32_t size)    {
         ret = result;
     }
 
-    // Else returining bytes read 
+    // Else returining bytes read
     return ret;
 
+}
+
+int32_t fault_log_get_size(uint32_t* out_size)   {
+    *out_size = 0;
+    if(true != fs_initialized)  {
+        return FS_ERR_NO_INIT;
+    }
+
+    int32_t ret = lfs_mount(&flash_fs, &flash_config);
+    if(ret < 0)  {
+        log_fs_mount_error(ret);
+        return ret;
+    }
+
+    struct lfs_info info;
+    if(lfs_stat(&flash_fs, FAULT_LOG_ACTIVE_FILENAME, &info) == 0)  {
+        *out_size = info.size;
+    }
+    // A missing file (not yet ever logged to) just leaves *out_size at 0
+
+    (void)lfs_unmount(&flash_fs);
+    return 0;
+}
+
+int32_t fault_log_append(const uint8_t* data, uint32_t size, uint32_t* file_size)   {
+    int32_t ret = 0;
+    if(true != fs_initialized)  {
+        ret = FS_ERR_NO_INIT;
+        goto cleanup_no_mount;
+    }
+
+    ret = lfs_mount(&flash_fs, &flash_config);
+    if(ret < 0)  {
+        log_fs_mount_error(ret);
+        goto cleanup_no_mount;
+    }
+
+    if(*file_size + size > FAULT_LOG_MAX_FILE_SIZE)   {
+        (void)lfs_remove(&flash_fs, FAULT_LOG_PREV_FILENAME); // fine if it doesn't exist yet
+        (void)lfs_rename(&flash_fs, FAULT_LOG_ACTIVE_FILENAME, FAULT_LOG_PREV_FILENAME);
+        *file_size = 0;
+    }
+
+    ret = lfs_file_opencfg(&flash_fs, &config_file, FAULT_LOG_ACTIVE_FILENAME,
+            LFS_O_WRONLY | LFS_O_CREAT | LFS_O_APPEND, &file_cfg);
+    if(ret < 0)  {
+        log_file_open_error((char*)FAULT_LOG_ACTIVE_FILENAME, ret);
+        goto cleanup;
+    }
+
+    ret = lfs_file_write(&flash_fs, &config_file, data, size);
+    if(ret < 0)  {
+        log_file_write_error((char*)FAULT_LOG_ACTIVE_FILENAME, ret);
+    }
+    else    {
+        *file_size += (uint32_t)ret;
+    }
+
+    int32_t close_ret = lfs_file_close(&flash_fs, &config_file);
+    if(close_ret > 0)   {
+        log_file_close_error((char*)FAULT_LOG_ACTIVE_FILENAME, close_ret);
+    }
+
+cleanup:
+    (void)lfs_unmount(&flash_fs);
+cleanup_no_mount:
+    return ret;
 }

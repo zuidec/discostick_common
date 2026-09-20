@@ -11,6 +11,7 @@
 #include <string.h>
 #include "logger.h"
 #include "main.h"
+//#include "fault_log.h"
 //#define NANOPRINTF_IMPLEMENTATION
 #include "nanoprintf.h"
 
@@ -70,6 +71,7 @@ void log_error(const char* err,...) {
     npf_vsnprintf(temp,sizeof(temp),err,args);
     va_end (args);
     printf("\033[0;31m[E]%s\n",temp);
+  //  fault_log_stage("ERROR", temp);
 }
 
 void log_warning(const char* warn,...) {
@@ -79,6 +81,7 @@ void log_warning(const char* warn,...) {
     npf_vsnprintf(temp,sizeof(temp),warn,args);
     va_end (args);
     printf("\033[0;33m[W]%s\n",temp);
+   // fault_log_stage("WARN", temp);
 }
 
 void log_info(const char* info,...) {

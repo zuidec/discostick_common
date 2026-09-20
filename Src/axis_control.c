@@ -101,12 +101,7 @@ int16_t apply_calibration(axis_calibration_factors_t *cal, int16_t input) {
         }
 	} 
     else {
-        if(input < cal->zero)   {
-            value = 0;
-        }
-        else    {
-            value = input - cal->zero;
-        }
+        value = input - cal->zero;
 		value = (int16_t) (cal->step_size_pos * (float) value);
 	}
 
@@ -229,11 +224,6 @@ void recalculate_calibration(axis_calibration_factors_t *cal) {
     else {
 
 
-        if (cal->physical_max < cal->physical_min) {
-            int16_t temp = cal->physical_max;
-            cal->physical_max = cal->physical_min;
-            cal->physical_min = temp;
-		}
         cal->physical_range = cal->physical_max - cal->physical_min;
         cal->zero = cal->physical_min;
         cal->is_inferred_zero = 1;
@@ -275,13 +265,7 @@ void recalculate_calibration(axis_calibration_factors_t *cal) {
 bool verify_calibration(axis_calibration_factors_t *cal)    {
     bool ret = false;
 
-    if(cal->physical_max < cal->physical_min)   {
-        ret = false;
-    }
-    else if(cal->logical_max < cal->logical_min)    {
-        ret = false;
-    }
-    else if(absval_int(cal->physical_max) + absval_int(cal->physical_min)  != cal->physical_range) {
+    if(cal->logical_max < cal->logical_min)    {
         ret = false;
     }
     else if(cal->alpha > 1.0f || cal->alpha < 0.0f)  {
@@ -296,17 +280,48 @@ bool verify_calibration(axis_calibration_factors_t *cal)    {
     else if(cal->is_symmetric > 1){
         ret = false;
     }
-    else if(cal->zero > cal->physical_max || cal->zero < cal->physical_min)  {
-        ret = false;
-    }
-    else if(cal->step_size_pos <= 0.0f) {
-        ret = false;
-    }
-    else if(cal->step_size_neg >= 0.0f) {
-        ret = false;
+    else if(1 == cal->is_symmetric) {
+        // Bidirectional axes are always normalized so physical_max > physical_min
+        // with a centered zero -- polarity isn't configurable here.
+        if(cal->physical_max < cal->physical_min)   {
+            ret = false;
+        }
+        else if(absval_int(cal->physical_max) + absval_int(cal->physical_min) != cal->physical_range) {
+            ret = false;
+        }
+        else if(cal->zero > cal->physical_max || cal->zero < cal->physical_min)  {
+            ret = false;
+        }
+        else if(cal->step_size_pos <= 0.0f) {
+            ret = false;
+        }
+        else if(cal->step_size_neg >= 0.0f) {
+            ret = false;
+        }
+        else    {
+            ret = true;
+        }
     }
     else    {
-        ret = true;
+        // Unidirectional axes may be calibrated in either raw-ADC polarity;
+        // physical_max/min order (and the sign of step_size_pos) encodes
+        // which raw-ADC direction is "increasing", so max > min isn't required.
+        if((cal->physical_max - cal->physical_min) != cal->physical_range) {
+            ret = false;
+        }
+        else if(cal->zero != cal->physical_min)  {
+            ret = false;
+        }
+        else if(cal->step_size_pos == 0.0f) {
+            ret = false;
+        }
+        else if(cal->physical_range != 0 &&
+                (cal->step_size_pos > 0.0f) != (cal->physical_range > 0)) {
+            ret = false;
+        }
+        else    {
+            ret = true;
+        }
     }
 
     return ret;
