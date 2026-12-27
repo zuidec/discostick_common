@@ -21,6 +21,12 @@ extern "C" {
 #define COM_PACKET_T_SIZE			(COM_PACKET_PAYLOAD_SIZE + COM_PACKET_HEADER_SIZE)
 #define COM_PACKET_VERSION			(2)
 #define PARSE_TIMEOUT_MS			(5)
+#define COM_PACKET_CAL_HEADER_SIZE  (2)
+#define COM_PACKET_CMD_OFFSET       (0)
+#define COM_PACKET_CMD_AXIS_OFFSET  (1)
+#define COM_PACKET_CMD_DATA_OFFSET  (2)
+#define COM_PACKET_AXIS_OFFSET      (0)
+#define COM_PACKET_DATA_OFFSET      (1)
 
 typedef enum packet_type_t	{
 	COM_PACKET_NORMAL,
@@ -88,6 +94,7 @@ cmd_type_t com_packet_get_cmd(com_packet_t* packet);
 void com_packet_create_special(com_packet_t* packet, com_addr_t addr, packet_type_t packet_type, uint8_t* para_data, uint32_t para_size);
 void com_packet_clear(com_packet_t* packet);
 com_packet_result_t com_packet_parse(com_packet_t* packet, uint8_t* data, uint32_t size);
+bool com_packet_is_valid_type(packet_type_t type);
 
 #ifdef __cplusplus
 }

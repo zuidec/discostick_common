@@ -16,7 +16,6 @@ extern "C" {
 #include <stdint.h>
 #include "hal_shim.h"
 #include "fifo.h"
-#include "com_packet.h"
 
 #ifndef UART_BUFFER_SIZE
 #define UART_BUFFER_SIZE	(1024)
@@ -52,6 +51,7 @@ typedef struct	{
 	volatile uint32_t dma_index;
 	volatile uint32_t last_dma_size;
 	uint32_t unread_bytes;
+    volatile uint32_t tx_start_failures;
     volatile uint32_t rx_restart_failures;
     volatile uint32_t dma_error_count;
     volatile uint32_t rx_overrun_count;
@@ -59,12 +59,6 @@ typedef struct	{
     volatile uint32_t rx_framing_count;
 
 }uart_handle_t;
-
-typedef struct uart_port_t  {
-    uart_handle_t* uart;
-    com_packet_t* cpacket;
-    com_packet_t* lpacket;
-} uart_port_t;
 
 uart_status_t uart_init(uart_handle_t* uart, UART_HandleTypeDef* h_uart);
 void uart_deinit(uart_handle_t* uart);
@@ -74,7 +68,6 @@ uart_handle_t* get_uart_handle(UART_HandleTypeDef* huart);
 uart_status_t uart_update(uart_handle_t* uart);
 uint32_t uart_read(uart_handle_t* uart, uint8_t* data, uint32_t size);
 uint32_t uart_write(uart_handle_t* uart, uint8_t* data, uint32_t size);
-void uart_write_packet(uart_handle_t* uart, com_packet_t* packet);
 
 #ifdef __cplusplus
 }

@@ -19,7 +19,8 @@ DISCO_COMMON_SRCS := \
 	Src/qspi_bus.c \
 	Src/stepper.c \
 	Src/uart.c \
-	Src/w25qxx.c
+	Src/w25qxx.c \
+	Src/com_port.c
 
 # Vendored littlefs sources this module actually needs -- deliberately just
 # these two files, not a wildcard over 3rd_party/littlefs (which also holds
