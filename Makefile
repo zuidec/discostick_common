@@ -14,6 +14,14 @@
 # into its own build tree, keeping this checkout (which may be shared
 # across multiple projects as a submodule) free of build artifacts.
 
+V ?= 0
+ifeq ($(V),1)
+Q :=
+else
+Q := @
+MAKEFLAGS += --no-print-directory
+endif
+
 include sources.mk
 
 CC        ?= arm-none-eabi-gcc
@@ -27,17 +35,18 @@ DEPS := $(OBJS:.o=.d)
 
 .PHONY: all clean
 all: $(OBJS)
+	@echo "discostick_common build up to date"
 
 $(BUILD_DIR)/%.o: Src/%.c sources.mk | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(OWN_INCLUDES) -MMD -MP -c $< -o $@
+	$(Q)$(CC) $(CFLAGS) $(OWN_INCLUDES) -MMD -MP -c $< -o $@
 
 $(BUILD_DIR)/littlefs/%.o: 3rd_party/littlefs/%.c sources.mk | $(BUILD_DIR)/littlefs
-	$(CC) $(CFLAGS) $(OWN_INCLUDES) -MMD -MP -c $< -o $@
+	$(Q)$(CC) $(CFLAGS) $(OWN_INCLUDES) -MMD -MP -c $< -o $@
 
 $(BUILD_DIR) $(BUILD_DIR)/littlefs:
-	mkdir -p $@
+	$(Q)mkdir -p $@
 
 -include $(DEPS)
 
 clean:
-	rm -rf $(BUILD_DIR)
+	@rm -rf $(BUILD_DIR)

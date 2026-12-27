@@ -7,6 +7,7 @@
 #include "hal_shim.h"
 #include "qspi_bus.h"
 
+#ifdef HAL_QSPI_MODULE_ENABLED
 
 static int qspi_bus_write(bus_t* bus, uint8_t opcode, uint32_t addr, uint8_t addr_len,
                         uint8_t dummy, const uint8_t* txbuf, size_t len)    {
@@ -153,3 +154,5 @@ int qspi_bus_init(bus_t *bus, qspi_bus_ctx_t *ctx)    {
 void qspi_bus_set_timeout(qspi_bus_ctx_t* ctx, uint32_t millis)   {
     ctx->timeout = millis;
 }
+
+#endif
