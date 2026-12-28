@@ -167,6 +167,24 @@ For CubeIDE, add the project root and the same three include paths, and exclude
 these from the build:
 `littlefs/{bd,benches,runners,scripts,tests}` and `nanoprintf/{tests,examples}`.
 
+## 7. Flashing
+
+`scripts/flash.sh` finds a board by its chip's unique ID, so it doesn't matter
+which ST-Link it's on or how many are connected. It won't flash unless exactly
+one board with the right name is connected. It needs `STM32_Programmer_CLI`.
+
+```make
+flash: all
+	bash $(DISCO_DIR)/scripts/flash.sh $(ELF) collective
+```
+
+To add a board, connect it and run `make flash` from a project whose own board
+**isn't** connected. The script stops and lists the new board's ID as `unknown`.
+Add that ID and a name to `scripts/boards.conf`.
+
+A chip other than the F405/F407 or H743 also needs its device ID and unique ID
+address added to `flash.sh`.
+
 ## Gotchas
 
 - **The flash chip setting has to match the board.** If it doesn't, the filesystem
