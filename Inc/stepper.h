@@ -8,9 +8,9 @@
 #ifndef INC_STEPPER_H_
 #define INC_STEPPER_H_
 
-#include "main.h"
 #include <stdint.h>
 #include <stdbool.h>
+#include "hal_shim.h"
 
 #define MOTOR_TYPE		NEMA_17
 #define STEP_ANGLE		(1.80f)

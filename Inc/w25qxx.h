@@ -10,6 +10,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include "config_check.h"
 #include "bus.h"
 
 /******************************************************************************
@@ -19,15 +20,8 @@
     /********************************************
      * In the datasheet, the IM/JM variants
      * have a different prefix in the device ID
-     * which is reflected here
+     * which is reflected here. 
      ********************************************/
-//#define M_VARIANT
-#define W25Q16
-//#define W25Q64
-
-#if (!defined W25Q16) && (!defined W25Q64)
-#error Flash device not defined, please select the desired device type
-#endif
 
 #if (defined M_VARIANT)
 #define ID_TOP                          (0x7000)
@@ -137,10 +131,6 @@
 #define W25Q_BLOCK_SIZE                     (4096) 
 #define W25Q_MEMTYPE						(0x14)
 #define W25Q_CAPACITY                       (W25Q_BLOCK_COUNT * W25Q_BLOCK_SIZE)
-
-#ifndef FLASH_MAX_PAYLOAD
-#define FLASH_MAX_PAYLOAD                   (1024) // 1KB 
-#endif
 
 
 enum w25q_error   {

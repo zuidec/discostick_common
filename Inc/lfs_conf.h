@@ -11,6 +11,7 @@
 /*
  *	Includes
  */
+#include "config_check.h"
 #include "lfs.h"
 #include "w25qxx.h"
 
@@ -20,10 +21,6 @@
  */
 #ifndef LFS_CACHE_SIZE
 #define LFS_CACHE_SIZE 1024
-#endif
-
-#ifndef LFS_READ_SIZE
-#define LFS_READ_SIZE 1024
 #endif
 
 #ifndef LFS_LOOKAHEAD_SIZE
@@ -36,7 +33,10 @@
 
 #define FAULT_LOG_ACTIVE_FILENAME   "faultlog.txt"
 #define FAULT_LOG_PREV_FILENAME     "faultlog.old"
+
+#ifndef FAULT_LOG_MAX_FILE_SIZE
 #define FAULT_LOG_MAX_FILE_SIZE     (64 * 1024)
+#endif
 
 
 /*

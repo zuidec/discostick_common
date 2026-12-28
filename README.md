@@ -30,16 +30,25 @@ littlefs and nanoprintf.
 - **H7 only:** DMA1 and DMA2 can't reach DTCM RAM, so UART handles must be placed
   in another RAM region.
 
-## 3. main.h
+## 3. Project settings
 
-The library gets its HAL types and settings from the project's `main.h`.
+Copy `discostick_config_template.h` to the project's root, next to the Makefile,
+as `discostick_config.h`. Commit it with the project. These have to be set, or
+the build stops with an error:
 
-In `Private defines`:
+- **Flash chip:** exactly one of `W25Q16` or `W25Q64`
+- **`UART_BUFFER_SIZE`:** a power of 2, 32768 at most
 
-```c
-#define RX_BUFFER_SIZE      (1024)          // required, must be a power of 2
-#define UART_BUFFER_SIZE    RX_BUFFER_SIZE
-```
+Everything else in the file is optional and shows its default. Debug and trace
+logging are **off** unless turned on there.
+
+When adding a setting to the library, put its default in the header or source
+file that uses it, inside an `#ifndef`, and include `config_check.h` there. Checks
+go in `config_check.h`, and the setting should be listed in the template.
+
+## 4. main.h
+
+The library gets its HAL types from the project's `main.h`.
 
 `logger.h` replaces `Error_Handler()` with a macro that logs the file and line,
 so CubeMX's version has to be hidden. In `main.h`:
@@ -61,7 +70,7 @@ leave `USE_HAL_ERRORHANDLER` undefined. Every generated file that calls
 `Error_Handler()` (`adc.c`, `usart.c`, `tim.c` and so on) then needs
 `#include "logger.h"` in one of its user code sections.
 
-## 4. Code the project provides
+## 5. Code the project provides
 
 **Log output.** The log functions use `printf`, so `_write` decides where it goes:
 
@@ -120,7 +129,7 @@ uart_update(uart_log);              // every UART without a com_port
 `HAL_UARTEx_RxEventCallback`, `HAL_UART_TxCpltCallback` and
 `HAL_UART_ErrorCallback`.
 
-## 5. Makefile
+## 6. Makefile
 
 The library builds with the project's compiler and flags, and produces plain
 `.o` files that the project links. Add this to the project's Makefile:
@@ -148,18 +157,21 @@ $(ELF): discostick_common $(OBJS)
 - **Use `$(abspath ...)` for every `-I` path in `CFLAGS`.** The library builds from
   its own folder, so relative paths would break.
 - `CFLAGS` needs the CPU flags, the HAL defines (`-DUSE_HAL_DRIVER
-  -DSTM32F407xx`) and the project's HAL, CMSIS and `Core/Inc` include paths.
+  -DSTM32F407xx`) and include paths for the project root (`-I$(abspath .)`, for
+  `discostick_config.h`), `Core/Inc`, the HAL and CMSIS.
 - Use Arm's or ST's toolchain, not openSUSE's package. The collective's README
   explains why.
 - New library source files go in `sources.mk`.
 
-For CubeIDE, add the same three include paths and exclude these from the build:
+For CubeIDE, add the project root and the same three include paths, and exclude
+these from the build:
 `littlefs/{bd,benches,runners,scripts,tests}` and `nanoprintf/{tests,examples}`.
 
 ## Gotchas
 
-- **The flash chip is set in `w25qxx.h`** (`W25Q16` or `W25Q64`), so it currently
-  applies to every project using that version of the library.
+- **The flash chip setting has to match the board.** If it doesn't, the filesystem
+  won't mount and the project may offer to reformat. Fix the setting instead,
+  because reformatting erases the saved calibration and settings.
 - **`stepper.c` always uses TIM4** for step pulses, whatever timer is in the
   stepper handle.
 - **`w25qxx.c` and `_Error_Handler()` contain `bkpt` instructions.** Without a

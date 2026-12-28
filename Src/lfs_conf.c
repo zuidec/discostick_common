@@ -55,7 +55,7 @@ static int sync_flash(const struct lfs_config* cfg);
  * Variables 
  *****************************************************************************/
 
-static uint8_t lfs_read_buffer[LFS_READ_SIZE] = {0};
+static uint8_t lfs_read_buffer[LFS_CACHE_SIZE] = {0};
 static uint8_t lfs_prog_buffer[LFS_CACHE_SIZE] = {0};
 static uint8_t lfs_lookahead_buffer[LFS_LOOKAHEAD_SIZE] = {0};
 static uint8_t lfs_file_buffer[LFS_CACHE_SIZE] = {0};

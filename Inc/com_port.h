@@ -17,6 +17,7 @@ extern "C" {
 
 #include <stdint.h>
 #include <stdbool.h>
+#include "config_check.h"
 #include "uart.h"
 #include "com_packet.h"
 
@@ -25,6 +26,9 @@ extern "C" {
  *	Defines
  */
 
+/*
+ * Defined in discostick_config.h
+ */
 #ifndef COM_PORT_TX_ATTEMPTS
 #define COM_PORT_TX_ATTEMPTS (3)
 #endif

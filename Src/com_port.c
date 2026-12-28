@@ -136,7 +136,7 @@ static bool receive_packet(com_port_t* port)    {
         return false;
     }
     if(uart_update(port->uart) != UART_RX_FAIL && port->uart->unread_bytes > 0)	{
-        uint8_t temp[RX_BUFFER_SIZE] = {0};
+        uint8_t temp[UART_BUFFER_SIZE] = {0};
         uint32_t bytes_read =  fifo_peek_continuous(&port->uart->rx_fifo, temp, port->uart->unread_bytes, sizeof(temp));
         com_packet_result_t result = com_packet_parse(&port->rx_packet,temp,bytes_read);
         if(false==com_packet_is_valid_type(result.type))	{

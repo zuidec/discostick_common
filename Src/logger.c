@@ -9,14 +9,20 @@
 #include <stdarg.h>
 #include <stddef.h>
 #include <string.h>
+#include "config_check.h"
 #include "logger.h"
-#include "main.h"
+#include "hal_shim.h"
 //#include "fault_log.h"
 //#define NANOPRINTF_IMPLEMENTATION
 #include "nanoprintf.h"
 
-#define LOG_DEBUG 1
-#define LOG_TRACE 1
+#ifndef LOG_DEBUG 
+#define LOG_DEBUG 0
+#endif
+
+#ifndef LOG_TRACE
+#define LOG_TRACE 0
+#endif
 
 #define HALT_IF_DEBUGGING()                              \
   do {                                                   \

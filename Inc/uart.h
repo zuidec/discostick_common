@@ -14,12 +14,10 @@ extern "C" {
 
 
 #include <stdint.h>
+#include "config_check.h"
 #include "hal_shim.h"
 #include "fifo.h"
 
-#ifndef UART_BUFFER_SIZE
-#define UART_BUFFER_SIZE	(1024)
-#endif
 
 #define DMA_BUF_SIZE		(UART_BUFFER_SIZE)
 #define MAX_UART_COUNT		(8)	// 8 bits to store 8 uart instances in uint8_t
