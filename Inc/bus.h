@@ -82,6 +82,7 @@ typedef int (*bus_write_fn)(
 struct bus {
     bus_write_fn write;
     bus_read_fn read;
+    uint32_t (*get_tick)(void);
     void* ctx;
 };
 

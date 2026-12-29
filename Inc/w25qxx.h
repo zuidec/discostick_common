@@ -131,13 +131,18 @@
 #define W25Q_BLOCK_SIZE                     (4096) 
 #define W25Q_MEMTYPE						(0x14)
 #define W25Q_CAPACITY                       (W25Q_BLOCK_COUNT * W25Q_BLOCK_SIZE)
+#define W25Q_DEFAULT_TIMEOUT_MS             (500)
+#define W25Q_32K_ERASE_TIMEOUT_MS           (2000)
+#define W25Q_64K_ERASE_TIMEOUT_MS           (3000)
+#define W25Q_CHIP_ERASE_TIMEOUT_MS          (120000)
 
 
 enum w25q_error   {
-    W25Q_ERR_OK   = 0,
-    W25Q_ERR_NULL = -255,
-    W25Q_ERR_CRC  = -256,
-    W25Q_ERR_BADID= -257
+    W25Q_ERR_OK     = 0,
+    W25Q_ERR_NULL   = -255,
+    W25Q_ERR_CRC    = -256,
+    W25Q_ERR_BADID  = -257,
+    W25Q_ERR_TIMEOUT= -258
 };
 
 
@@ -151,9 +156,11 @@ void w25q_enable_write(bus_t* flash_dev);
 void w25q_enable_vsr_write(bus_t* flash_dev);
 void w25q_disable_write(bus_t* flash_dev);
 
-void w25q_sector_erase_4k(bus_t* flash_dev, uint32_t address);
-void w25q_block_erase_32k(bus_t* flash_dev, uint32_t address);
-void w25q_block_erase_64k(bus_t* flash_dev, uint32_t address);
+void w25q_set_timeout(uint32_t timeout_ms);
+
+int32_t w25q_sector_erase_4k(bus_t* flash_dev, uint32_t address);
+int32_t w25q_block_erase_32k(bus_t* flash_dev, uint32_t address);
+int32_t w25q_block_erase_64k(bus_t* flash_dev, uint32_t address);
 bool w25q_chip_erase(bus_t* flash_dev, uint32_t confirmation_code);
 
 uint8_t w25q_read_SR1(bus_t* flash_dev);

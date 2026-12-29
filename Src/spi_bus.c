@@ -102,6 +102,7 @@ int spi_bus_init(bus_t *bus, spi_bus_ctx_t *ctx)    {
     }
     bus->read = spi_bus_read;
     bus->write= spi_bus_write;
+    bus->get_tick = HAL_GetTick;
     bus->ctx = ctx;
     ctx->timeout = SPI_BUS_TIMEOUT_MS;
     return 0;

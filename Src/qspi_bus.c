@@ -146,6 +146,7 @@ int qspi_bus_init(bus_t *bus, qspi_bus_ctx_t *ctx)    {
     }
     bus->read= qspi_bus_read;
     bus->write= qspi_bus_write;
+    bus->get_tick = HAL_GetTick;
     bus->ctx = ctx;
     ctx->timeout = QSPI_BUS_TIMEOUT_MS;
     return 0;

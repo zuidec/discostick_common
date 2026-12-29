@@ -17,10 +17,14 @@
  *  Variables
  *****************************************************************************/
 static const uint32_t CHIP_ERASE_CODE = 0xDEADC0DE;
+static uint32_t FLASH_TIMEOUT = W25Q_DEFAULT_TIMEOUT_MS;
 
 /******************************************************************************
  * Static functions 
  *****************************************************************************/
+
+static bool w25q_busy(bus_t* flash_dev);
+static int32_t w25q_wait_blocking(bus_t* flash_dev, uint32_t timeout_ms);
 
 static bool w25q_busy(bus_t* flash_dev) {
     bool ret = true;
@@ -30,6 +34,16 @@ static bool w25q_busy(bus_t* flash_dev) {
         ret = false;
     }
     return ret;
+}
+
+static int32_t w25q_wait_blocking(bus_t *flash_dev, uint32_t timeout_ms)  {
+uint32_t start = flash_dev->get_tick();
+    while(w25q_busy(flash_dev)) {
+        if(flash_dev->get_tick() - start >= timeout_ms)  {
+            return W25Q_ERR_TIMEOUT;
+        }
+    }
+    return W25Q_ERR_OK;
 }
 
 /******************************************************************************
@@ -43,10 +57,29 @@ uint32_t w25q_get_chip_erase_confirmation(void)   {
 int32_t w25q_init(bus_t* flash_dev)   {
     int32_t ret = W25Q_ERR_OK;
     w25q_reset(flash_dev);
-    while(w25q_busy(flash_dev)) { ;; }
+    int32_t wait_result = w25q_wait_blocking(flash_dev, FLASH_TIMEOUT);
+    if(wait_result!=W25Q_ERR_OK)    {
+        wait_result = w25q_wait_blocking(flash_dev, FLASH_TIMEOUT);
+        if(wait_result != W25Q_ERR_OK)  {
+            log_error("%sinit timed out", LOG_PREFIX);
+            return  wait_result;
+        }
+    }
     volatile uint32_t jedec_id = w25q_get_jedec_id(flash_dev);
-    if(jedec_id != W25Q_JEDEC_ID)	{
+    if(wait_result != W25Q_ERR_TIMEOUT && jedec_id != W25Q_JEDEC_ID)	{
       ret = W25Q_ERR_BADID;
+      if(jedec_id == 0x000000 || jedec_id == 0xFFFFFF)  {
+        log_error("%sNo response from flash chip, check wiring", LOG_PREFIX);
+      }
+      else if((jedec_id >> 16) != W25Q_MFR_ID)  {
+        log_error("%sUnknown flash chip, ID 0x%06lX", LOG_PREFIX, jedec_id);
+      }
+      else  {
+        // Last ID byte is log2 of the size in bytes
+        log_error("%sConfig expects W25Q%lu (0x%06lX), chip reports W25Q%lu (0x%06lX). Check discostick_config.h", LOG_PREFIX,
+                  (1UL << (W25Q_JEDEC_ID & 0x1F)) >> 17, (uint32_t)W25Q_JEDEC_ID,
+                  (1UL << (jedec_id & 0x1F)) >> 17, jedec_id);
+      }
       log_error("%sinit - ERR_BADID", LOG_PREFIX);
     }
     uint8_t sr = 0x00;
@@ -69,8 +102,9 @@ int32_t w25q_read(bus_t* flash_dev, uint32_t address, uint8_t* buffer, uint16_t 
     }
     int32_t ret = 0;
     ret = flash_dev->read(flash_dev, W25Q_READ_DATA, address, ADDR_24_BIT, DUMMY_NONE, buffer, buffer_size);
-    while(w25q_busy(flash_dev))   {
-        ;; // Block while waiting for busy to clear
+    int32_t wait_result = w25q_wait_blocking(flash_dev, FLASH_TIMEOUT);
+    if(wait_result == W25Q_ERR_TIMEOUT) {
+        return wait_result;
     }
     return ret;
 }
@@ -117,8 +151,8 @@ int32_t w25q_write(bus_t* flash_dev, uint32_t address, uint8_t* buffer, uint16_t
             ret+=bytes_to_write;
             bytes_to_write -=bytes_to_write;
         }
-        while(w25q_busy(flash_dev))   {
-            ;;
+        if(W25Q_ERR_TIMEOUT==w25q_wait_blocking(flash_dev, FLASH_TIMEOUT))  {
+            return W25Q_ERR_TIMEOUT;
         }
     }
     
@@ -141,7 +175,11 @@ void w25q_disable_write(bus_t* flash_dev)	{
     flash_dev->write(flash_dev, W25Q_WRITE_DISABLE, ADDR_NONE, ADDR_NONE, DUMMY_NONE, NULL, 0); 
 }
 
-void w25q_sector_erase_4k(bus_t* flash_dev, uint32_t address)	{
+void w25q_set_timeout(uint32_t timeout_ms)  {
+    FLASH_TIMEOUT = timeout_ms;
+}
+
+int32_t w25q_sector_erase_4k(bus_t* flash_dev, uint32_t address)	{
 #ifdef W25Q_TRACE
     log_trace("%sErasing 4k sector at 0x%08lx",LOG_PREFIX,address);
 #endif
@@ -150,12 +188,12 @@ void w25q_sector_erase_4k(bus_t* flash_dev, uint32_t address)	{
     }
 	w25q_enable_write(flash_dev);
     flash_dev->write(flash_dev, W25Q_SECTOR_ERASE_4K, address, ADDR_24_BIT, DUMMY_NONE, NULL, 0); 
-    while(w25q_busy(flash_dev))   {;;}
+    return w25q_wait_blocking(flash_dev, FLASH_TIMEOUT);
 	// Write is disabled by chip once erase is complete
 
 }
 
-void w25q_block_erase_32k(bus_t* flash_dev, uint32_t address)	{
+int32_t w25q_block_erase_32k(bus_t* flash_dev, uint32_t address)	{
 #ifdef W25Q_TRACE
     log_trace("%sErasing 32k block starting at 0x%08lx",LOG_PREFIX,address);
 #endif
@@ -163,12 +201,12 @@ void w25q_block_erase_32k(bus_t* flash_dev, uint32_t address)	{
         __asm__("bkpt 0");
     }
     flash_dev->write(flash_dev, W25Q_BLOCK_ERASE_32K, address, ADDR_24_BIT, DUMMY_NONE, NULL, 0); 
-    while(w25q_busy(flash_dev))   {;;}
+    return w25q_wait_blocking(flash_dev, W25Q_32K_ERASE_TIMEOUT_MS);
 	// Write is disabled by chip once erase is complete
 
 }
 
-void w25q_block_erase_64k(bus_t* flash_dev, uint32_t address)	{
+int32_t w25q_block_erase_64k(bus_t* flash_dev, uint32_t address)	{
 #ifdef W25Q_TRACE
     log_trace("%sErasing 32k block starting at 0x%08lx",LOG_PREFIX,address);
 #endif
@@ -176,7 +214,7 @@ void w25q_block_erase_64k(bus_t* flash_dev, uint32_t address)	{
         __asm__("bkpt 0");
     }
     flash_dev->write(flash_dev, W25Q_BLOCK_ERASE_64K, address, ADDR_24_BIT, DUMMY_NONE, NULL, 0); 
-    while(w25q_busy(flash_dev))   {;;}
+    return w25q_wait_blocking(flash_dev, W25Q_64K_ERASE_TIMEOUT_MS);
 	// Write is disabled by chip once erase is complete
 
 
@@ -188,10 +226,12 @@ bool w25q_chip_erase(bus_t* flash_dev, uint32_t confirmation_code)  {
         log_warning("%sErasing entire flash module!",LOG_PREFIX);
         w25q_enable_write(flash_dev);
         flash_dev->write(flash_dev, W25Q_CHIP_ERASE, ADDR_NONE, ADDR_NONE, DUMMY_NONE, NULL, 0); 
-        while(w25q_busy(flash_dev))   {
-            ;;
+        if( W25Q_ERR_OK!=w25q_wait_blocking(flash_dev, W25Q_CHIP_ERASE_TIMEOUT_MS)) {
+            ret = false;
         }
-        ret = true;
+        else    {
+            ret = true;
+        }
     }
     else    {
         log_error("%sIncorrect confimation code, flash not erased!",LOG_PREFIX);
@@ -236,7 +276,7 @@ void w25q_write_SR1(bus_t* flash_dev, uint8_t state, uint8_t mask)  {
 
     w25q_enable_vsr_write(flash_dev);
     flash_dev->write(flash_dev, W25Q_WRITE_SR1, ADDR_NONE, ADDR_NONE, DUMMY_NONE, &sr, sizeof(sr));
-    while(w25q_busy(flash_dev))   {;;}
+    (void)w25q_wait_blocking(flash_dev, FLASH_TIMEOUT);
 
 }
 
@@ -265,7 +305,7 @@ void w25q_write_SR2(bus_t* flash_dev, uint8_t state, uint8_t mask)  {
 
     w25q_enable_vsr_write(flash_dev);
     flash_dev->write(flash_dev, W25Q_WRITE_SR2, ADDR_NONE, ADDR_NONE, DUMMY_NONE, &sr, sizeof(sr));
-    while(w25q_busy(flash_dev))   {;;}
+    (void)w25q_wait_blocking(flash_dev, FLASH_TIMEOUT);
 }
 
 void w25q_write_SR3(bus_t* flash_dev, uint8_t state, uint8_t mask)  {
@@ -286,7 +326,7 @@ void w25q_write_SR3(bus_t* flash_dev, uint8_t state, uint8_t mask)  {
 
     w25q_enable_vsr_write(flash_dev);
     flash_dev->write(flash_dev, W25Q_WRITE_SR3, ADDR_NONE, ADDR_NONE, DUMMY_NONE, &sr, sizeof(sr));
-    while(w25q_busy(flash_dev))   {;;}
+    (void)w25q_wait_blocking(flash_dev, FLASH_TIMEOUT);
 
 }
 
@@ -308,7 +348,7 @@ void w25q_enable_qspi(bus_t* flash_dev) {
 
     w25q_enable_write(flash_dev);
     flash_dev->write(flash_dev, W25Q_WRITE_SR2, ADDR_NONE, ADDR_NONE, DUMMY_NONE, &sr, sizeof(sr));
-    while(w25q_busy(flash_dev))   {;;}
+    (void)w25q_wait_blocking(flash_dev, FLASH_TIMEOUT);
 }
 
 void w25q_disable_qspi(bus_t* flash_dev)    {
@@ -328,7 +368,7 @@ void w25q_disable_qspi(bus_t* flash_dev)    {
 
     w25q_enable_write(flash_dev);
     flash_dev->write(flash_dev, W25Q_WRITE_SR2, ADDR_NONE, ADDR_NONE, DUMMY_NONE, &sr, sizeof(sr));
-    while(w25q_busy(flash_dev))   {;;}
+    (void)w25q_wait_blocking(flash_dev, FLASH_TIMEOUT);
 }
 
 uint64_t w25q_get_id(bus_t* flash_dev)	{

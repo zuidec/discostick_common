@@ -120,8 +120,10 @@ static int read_flash_region(const struct lfs_config* cfg, uint32_t block, uint3
     int32_t ret = 0;
     bus_t* flash_dev = cfg->context;
     uint32_t address = (block * W25Q_BLOCK_SIZE) + off;
-    w25q_read(flash_dev, address, (uint8_t*)buffer, size);
-
+    ret = w25q_read(flash_dev, address, (uint8_t*)buffer, size);
+    if(ret!=W25Q_ERR_OK)    {
+        ret = LFS_ERR_IO;
+    }
     return ret;
 }
 
@@ -144,7 +146,10 @@ static int erase_flash_region(const struct lfs_config* cfg, uint32_t block) {
     int32_t ret = 0;
     bus_t* flash_dev = cfg->context;
     uint32_t address = block * W25Q_BLOCK_SIZE;
-    w25q_sector_erase_4k(flash_dev, address);
+    ret = w25q_sector_erase_4k(flash_dev, address);
+    if(ret!=W25Q_ERR_OK)    {
+        ret = LFS_ERR_IO;
+    }
     return ret;
 }
 
@@ -160,6 +165,10 @@ void register_flashfs_crc32(uint32_t(*cb)(uint32_t,const void*, size_t))    {
 }
 
 void format_flashfs(bus_t* flash_dev) {
+    if(w25q_get_jedec_id(flash_dev) != W25Q_JEDEC_ID)   {
+        log_error("%sFlash chip doesn't match config, not formatting", LOG_PREFIX);
+        return;
+    }
     uint32_t conf_code = w25q_get_chip_erase_confirmation();
     bool result = w25q_chip_erase(flash_dev, conf_code);
     if(result)  {
@@ -179,10 +188,10 @@ int32_t init_flashfs(bus_t* flash_dev)  {
     }
     else    {
         fs_initialized = true;
+        (void) lfs_unmount(&flash_fs);  // Can safely ignore return, always returns 0
+                                        // without threads
     }
 
-    (void) lfs_unmount(&flash_fs);  // Can safely ignore return, always returns 0
-                                    // without threads
     
     return (int32_t)result;
 }
