@@ -91,8 +91,7 @@ static void start_tx(uart_handle_t* uart)   {
 
 uart_status_t uart_update(uart_handle_t *uart) {
 	if (uart == NULL) {
-		uart->status = UART_BAD_HANDLE;
-		return uart->status;
+		return UART_BAD_HANDLE;
 	}
 
 	if (uart->status == UART_RX_FAIL) {

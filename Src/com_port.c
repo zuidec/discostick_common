@@ -9,7 +9,7 @@
 #include "bitutils.h"
 #include "logger.h"
 
-#define LOG_PREFIX "[COMPORT]"
+#define LOG_PREFIX "[comport]"
 
 static void send_nack(com_port_t* port);
 static void send_ack(com_port_t* port);
@@ -77,7 +77,14 @@ void com_port_update(com_port_t* port)  {
                     }
                     break;
                 case COM_PACKET_CMD:
-                    action = port->config->command_cb(&port->rx_packet, &port->tx_packet);
+                    if(port->config->command_cb != NULL)    {
+                        action = port->config->command_cb(&port->rx_packet, &port->tx_packet);
+                    }
+                    else    {
+                        log_warning("%scommand_cb is NULL for addr: 0x%02X", LOG_PREFIX, port->rx_packet.dest_addr);
+                        action = COM_RESP_NACK; // NACK if commands cant be handled
+                    }
+
                     if(COM_RESP_ACK == action)  {
                         send_ack(port);
                     }
@@ -89,7 +96,7 @@ void com_port_update(com_port_t* port)  {
                     }
                     else    {
                         // Shouldnt happen
-                        log_warning("%s Unknown COM_RESP: 0x%02X", LOG_PREFIX, (uint8_t)action);
+                        log_warning("%sUnknown COM_RESP: 0x%02X", LOG_PREFIX, (uint8_t)action);
                     }
                     break;
                 case COM_PACKET_ACK:
@@ -109,7 +116,7 @@ void com_port_update(com_port_t* port)  {
                 case COM_PACKET_NACK:
                     if(port->rx_packet.src_addr == port->cmd.packet.dest_addr)  {
                         port->cmd.is_pending = false;
-                        log_warning("%s Command 0x%02X to 0x%02X failed with NACK", LOG_PREFIX, com_packet_get_cmd(&port->cmd.packet), port->cmd.packet.dest_addr);
+                        log_warning("%sCommand 0x%02X to 0x%02X failed with NACK", LOG_PREFIX, com_packet_get_cmd(&port->cmd.packet), port->cmd.packet.dest_addr);
                     }
                     break;
                 case COM_PACKET_FALSE:
@@ -117,7 +124,7 @@ void com_port_update(com_port_t* port)  {
                 case COM_PACKET_BAD_CRC:
                 case COM_PACKET_NOINIT:
                     // Should never happen
-                    log_warning("%s unexpected packet type within com_port_update()!", LOG_PREFIX);
+                    log_warning("%sUnexpected packet type within com_port_update()!", LOG_PREFIX);
                     break;
                 default:
                     break;
@@ -125,7 +132,12 @@ void com_port_update(com_port_t* port)  {
         }
         else {
             port->tx_packet = port->rx_packet;
-            com_port_send(port->config->get_addr_port(port->tx_packet.dest_addr),&port->tx_packet );
+            if(NULL!=port->config->get_addr_port)   {
+                com_port_send(port->config->get_addr_port(port->tx_packet.dest_addr),&port->tx_packet );
+            }
+            else    {
+                log_warning("%sget_addr_port is NULL for addr: 0x%02X", LOG_PREFIX, port->tx_packet.dest_addr);
+            }
         }
     }
     check_pending(port);
@@ -174,7 +186,7 @@ static void check_pending(com_port_t* port) {
     }
     else if(port->cmd.retries_remaining == 0  ) {
         port->cmd.is_pending = false;
-        log_warning("%s command 0x%02X failed, no response from 0x%02X", LOG_PREFIX, com_packet_get_cmd(&port->cmd.packet), port->cmd.packet.dest_addr);
+        log_warning("%sCommand 0x%02X failed, no response from 0x%02X", LOG_PREFIX, com_packet_get_cmd(&port->cmd.packet), port->cmd.packet.dest_addr);
         return;
     }
     port->cmd.retries_remaining--;
