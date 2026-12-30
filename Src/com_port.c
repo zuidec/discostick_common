@@ -70,7 +70,12 @@ void com_port_update(com_port_t* port)  {
                 case COM_PACKET_CAL_FACTOR:
                 case COM_PACKET_DEVICES:
                     if(port->rx_packet.src_addr == port->cmd.packet.dest_addr)  {
-                        port->cmd.is_pending = false;
+                        cmd_type_t cmd = com_packet_get_cmd(&port->cmd.packet);
+                        if( (port->rx_packet.packet_type == COM_PACKET_POS        && cmd == CMD_GET_POS) ||
+                            (port->rx_packet.packet_type == COM_PACKET_CAL_FACTOR && cmd == CMD_GET_CAL) ||
+                            (port->rx_packet.packet_type == COM_PACKET_DEVICES    && cmd == CMD_GET_DEVS))  {
+                                port->cmd.is_pending = false;
+                        }
                     }
                     if(port->config->receive_cb != NULL)    {
                         port->config->receive_cb(&port->rx_packet);
