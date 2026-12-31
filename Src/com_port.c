@@ -34,94 +34,104 @@ void com_port_init(com_port_t *port, uart_handle_t *uart, const com_port_cfg_t *
     port->is_initialized = true;
 }
 
-void com_port_send(com_port_t* port, com_packet_t* packet)  {
-    if(packet==NULL || port==NULL || false==port->is_initialized)    {
-        return;
+    void com_port_send(com_port_t* port, com_packet_t* packet)  {
+        if(packet==NULL || port==NULL || false==port->is_initialized)    {
+            return;
+        }
+        port->tx_packet = *packet;
+        uart_write(port->uart, (uint8_t*)&port->tx_packet, u8_to_u32(port->tx_packet.packet_size));
     }
-    port->tx_packet = *packet;
-    uart_write(port->uart, (uint8_t*)&port->tx_packet, u8_to_u32(port->tx_packet.packet_size));
-}
 
-void com_port_send_cmd(com_port_t *port, com_addr_t dest, cmd_type_t command, uint8_t* data, uint32_t size) {
-    if(port==NULL || false==port->is_initialized)    {
-        return;
+    void com_port_send_cmd(com_port_t *port, com_addr_t dest, cmd_type_t command, uint8_t* data, uint32_t size) {
+        if(port==NULL || false==port->is_initialized)    {
+            return;
+        }
+        com_packet_create_cmd(&port->cmd.packet, dest, command, data, size);
+        port->cmd.retries_remaining = port->cmd.tx_attemps - 1; // This try counts as an attempt
+        port->cmd.is_pending = true;
+        port->cmd.sent_time = HAL_GetTick();
+        uart_write(port->uart, (uint8_t*)&port->cmd.packet, u8_to_u32(port->cmd.packet.packet_size));
     }
-    com_packet_create_cmd(&port->cmd.packet, dest, command, data, size);
-    port->cmd.retries_remaining = port->cmd.tx_attemps - 1; // This try counts as an attempt
-    port->cmd.is_pending = true;
-    port->cmd.sent_time = HAL_GetTick();
-    uart_write(port->uart, (uint8_t*)&port->cmd.packet, u8_to_u32(port->cmd.packet.packet_size));
-}
 
-void com_port_update(com_port_t* port)  {
-    if(port==NULL || false==port->is_initialized)    {
-        return;
-    }
-    if(receive_packet(port)) {
-        if(port->rx_packet.dest_addr == port->config->addr)    {
-            com_response_t action;
-            switch(port->rx_packet.packet_type)  {
-                case COM_PACKET_NORMAL:
-                    if(port->config->receive_cb != NULL)    {
-                        port->config->receive_cb(&port->rx_packet);
-                    }
-                    break;
-                case COM_PACKET_POS:
-                case COM_PACKET_CAL_FACTOR:
-                case COM_PACKET_DEVICES:
-                    if(port->rx_packet.src_addr == port->cmd.packet.dest_addr)  {
-                        cmd_type_t cmd = com_packet_get_cmd(&port->cmd.packet);
-                        if( (port->rx_packet.packet_type == COM_PACKET_POS        && cmd == CMD_GET_POS) ||
-                            (port->rx_packet.packet_type == COM_PACKET_CAL_FACTOR && cmd == CMD_GET_CAL) ||
-                            (port->rx_packet.packet_type == COM_PACKET_DEVICES    && cmd == CMD_GET_DEVS))  {
-                                port->cmd.is_pending = false;
+    void com_port_update(com_port_t* port)  {
+        if(port==NULL || false==port->is_initialized)    {
+            return;
+        }
+        if(receive_packet(port)) {
+            if(port->rx_packet.dest_addr == port->config->addr)    {
+                com_response_t action;
+                switch(port->rx_packet.packet_type)  {
+                    case COM_PACKET_NORMAL:
+                        if(port->config->receive_cb != NULL)    {
+                            port->config->receive_cb(&port->rx_packet);
                         }
-                    }
-                    if(port->config->receive_cb != NULL)    {
-                        port->config->receive_cb(&port->rx_packet);
-                    }
-                    break;
-                case COM_PACKET_CMD:
-                    if(port->config->command_cb != NULL)    {
-                        action = port->config->command_cb(&port->rx_packet, &port->tx_packet);
-                    }
-                    else    {
-                        log_warning("%scommand_cb is NULL for addr: 0x%02X", LOG_PREFIX, port->rx_packet.dest_addr);
-                        action = COM_RESP_NACK; // NACK if commands cant be handled
-                    }
-
-                    if(COM_RESP_ACK == action)  {
-                        send_ack(port);
-                    }
-                    else if (COM_RESP_NACK == action) {
-                        send_nack(port);
-                    }
-                    else if (COM_RESP_REPLY == action) {
-                        com_port_send(port, &port->tx_packet);
-                    }
-                    else    {
-                        // Shouldnt happen
-                        log_warning("%sUnknown COM_RESP: 0x%02X", LOG_PREFIX, (uint8_t)action);
-                    }
-                    break;
-                case COM_PACKET_ACK:
-                    if(port->rx_packet.src_addr == port->cmd.packet.dest_addr)  {
-                        cmd_type_t cmd = com_packet_get_cmd(&port->cmd.packet);
-                        if(cmd == CMD_SET_CAL || 
-                           cmd == CMD_STEP_OFF || 
-                           cmd == CMD_STEP_ON || 
-                           cmd == CMD_SET_ALPHA || 
-                           cmd == CMD_CDR_DS ||
-                           cmd == CMD_CDR_EN)  
-                        {
-                            port->cmd.is_pending = false;
+                        break;
+                    case COM_PACKET_POS:
+                    case COM_PACKET_CAL_FACTOR:
+                    case COM_PACKET_DEVICES:
+                        if(port->rx_packet.src_addr == port->cmd.packet.dest_addr)  {
+                            cmd_type_t cmd = com_packet_get_cmd(&port->cmd.packet);
+                            if( (port->rx_packet.packet_type == COM_PACKET_POS        && cmd == CMD_GET_POS) ||
+                                (port->rx_packet.packet_type == COM_PACKET_CAL_FACTOR && cmd == CMD_GET_CAL) ||
+                                (port->rx_packet.packet_type == COM_PACKET_DEVICES    && cmd == CMD_GET_DEVS))  {
+                                    port->cmd.is_pending = false;
+                            }
                         }
-                    }
+                        if(port->config->receive_cb != NULL)    {
+                            port->config->receive_cb(&port->rx_packet);
+                        }
+                        break;
+                    case COM_PACKET_CMD:
+                        if(port->config->command_cb != NULL)    {
+                            action = port->config->command_cb(&port->rx_packet, &port->tx_packet);
+                        }
+                        else    {
+                            log_warning("%scommand_cb is NULL for addr: 0x%02X", LOG_PREFIX, port->rx_packet.dest_addr);
+                            action = COM_RESP_NACK; // NACK if commands cant be handled
+                        }
+
+                        if(COM_RESP_ACK == action)  {
+                            send_ack(port);
+                        }
+                        else if (COM_RESP_NACK == action) {
+                            send_nack(port);
+                        }
+                        else if (COM_RESP_REPLY == action) {
+                            com_port_send(port, &port->tx_packet);
+                        }
+                        else    {
+                            // Shouldnt happen
+                            log_warning("%sUnknown COM_RESP: 0x%02X", LOG_PREFIX, (uint8_t)action);
+                        }
+                        break;
+                    case COM_PACKET_ACK:
+                        if(port->rx_packet.src_addr == port->cmd.packet.dest_addr)  {
+                            cmd_type_t cmd = com_packet_get_cmd(&port->cmd.packet);
+                            if(cmd == CMD_SET_CAL || 
+                               cmd == CMD_STEP_OFF || 
+                               cmd == CMD_STEP_ON || 
+                               cmd == CMD_SET_ALPHA || 
+                               cmd == CMD_CDR_DS ||
+                               cmd == CMD_CDR_EN)  
+                            {
+                                if(port->cmd.is_pending)    {
+                                    port->cmd.is_pending = false;     // replaces the existing line
+                                    if(port->config->receive_cb != NULL)    {
+                                        port->config->receive_cb(&port->rx_packet);
+                                    }
+                                }
+                            }
+                        }
                     break;
                 case COM_PACKET_NACK:
                     if(port->rx_packet.src_addr == port->cmd.packet.dest_addr)  {
-                        port->cmd.is_pending = false;
-                        log_warning("%sCommand 0x%02X to 0x%02X failed with NACK", LOG_PREFIX, com_packet_get_cmd(&port->cmd.packet), port->cmd.packet.dest_addr);
+                        if(port->cmd.is_pending)    {
+                            port->cmd.is_pending = false;     // replaces the existing line
+                            log_warning("%sCommand 0x%02X to 0x%02X failed with NACK", LOG_PREFIX, com_packet_get_cmd(&port->cmd.packet), port->cmd.packet.dest_addr);
+                            if(port->config->receive_cb != NULL)    {
+                                port->config->receive_cb(&port->rx_packet);
+                            }
+                        }
                     }
                     break;
                 case COM_PACKET_FALSE:
@@ -192,6 +202,12 @@ static void check_pending(com_port_t* port) {
     else if(port->cmd.retries_remaining == 0  ) {
         port->cmd.is_pending = false;
         log_warning("%sCommand 0x%02X failed, no response from 0x%02X", LOG_PREFIX, com_packet_get_cmd(&port->cmd.packet), port->cmd.packet.dest_addr);
+        if(port->config->receive_cb != NULL)    {
+            com_packet_clear(&port->rx_packet);
+            port->rx_packet.packet_type = COM_PACKET_TIMEOUT;
+            port->rx_packet.src_addr = port->cmd.packet.dest_addr;
+            port->config->receive_cb(&port->rx_packet);
+        }
         return;
     }
     port->cmd.retries_remaining--;
