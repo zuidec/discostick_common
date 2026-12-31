@@ -12,43 +12,41 @@
 extern "C" {
 #endif
 
-
 #include <stdint.h>
 #include "config_check.h"
 #include "hal_shim.h"
 #include "fifo.h"
 
-
-#define DMA_BUF_SIZE		(UART_BUFFER_SIZE)
-#define MAX_UART_COUNT		(8)	// 8 bits to store 8 uart instances in uint8_t
+#define DMA_BUF_SIZE   (UART_BUFFER_SIZE)
+#define MAX_UART_COUNT (8) // 8 bits to store 8 uart instances in uint8_t
 
 typedef enum {
-	UART_OK,
-	UART_BUSY,
-	UART_INIT_FAIL,
+    UART_OK,
+    UART_BUSY,
+    UART_INIT_FAIL,
     UART_BAD_HANDLE,
-	UART_TX_FAIL,
-	UART_RX_FAIL,
-	UART_RX_FULL
-}uart_status_t;
+    UART_TX_FAIL,
+    UART_RX_FAIL,
+    UART_RX_FULL
+} uart_status_t;
 
-typedef struct	{
-	UART_HandleTypeDef* huart;
-	uint8_t instance_id;
-	uart_status_t status;
-	bool tx_busy;
-	bool tx_waiting;
-	uint32_t tx_remaining;
-	uint32_t tx_size;
-	volatile uint8_t rx_buffer[UART_BUFFER_SIZE]__attribute__((aligned(4)));
-	uint8_t tx_buffer[UART_BUFFER_SIZE]__attribute__((aligned(4)));
-	fifo_buffer_t rx_fifo;
-	fifo_buffer_t tx_fifo;
+typedef struct {
+    UART_HandleTypeDef* huart;
+    uint8_t instance_id;
+    uart_status_t status;
+    bool tx_busy;
+    bool tx_waiting;
+    uint32_t tx_remaining;
+    uint32_t tx_size;
+    volatile uint8_t rx_buffer[UART_BUFFER_SIZE] __attribute__((aligned(4)));
+    uint8_t tx_buffer[UART_BUFFER_SIZE] __attribute__((aligned(4)));
+    fifo_buffer_t rx_fifo;
+    fifo_buffer_t tx_fifo;
     bool rxlock;
-    volatile uint8_t dma_buffer[DMA_BUF_SIZE]__attribute__((aligned(4)));
-	volatile uint32_t dma_index;
-	volatile uint32_t last_dma_size;
-	uint32_t unread_bytes;
+    volatile uint8_t dma_buffer[DMA_BUF_SIZE] __attribute__((aligned(4)));
+    volatile uint32_t dma_index;
+    volatile uint32_t last_dma_size;
+    uint32_t unread_bytes;
     volatile uint32_t tx_start_failures;
     volatile uint32_t rx_restart_failures;
     volatile uint32_t dma_error_count;
@@ -56,7 +54,7 @@ typedef struct	{
     volatile uint32_t rx_noise_count;
     volatile uint32_t rx_framing_count;
 
-}uart_handle_t;
+} uart_handle_t;
 
 uart_status_t uart_init(uart_handle_t* uart, UART_HandleTypeDef* h_uart);
 void uart_deinit(uart_handle_t* uart);

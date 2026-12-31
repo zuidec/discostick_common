@@ -10,10 +10,10 @@
 
 #include "stdint.h"
 
-typedef union float_st	{
-	float value;
-	uint8_t bytes[4];
-}float_st;
+typedef union float_st {
+    float value;
+    uint8_t bytes[4];
+} float_st;
 
 int16_t u8_to_i16(const uint8_t* num);
 uint32_t u8_to_u32(const uint8_t* num);

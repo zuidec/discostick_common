@@ -12,9 +12,8 @@
 #include <stdbool.h>
 #include "axis_control.h"
 
-#define DEFAULT_LOGICAL_MAX			(1024)
-#define DEFAULT_LOGICAL_MIN			(-1024)
-
+#define DEFAULT_LOGICAL_MAX (1024)
+#define DEFAULT_LOGICAL_MIN (-1024)
 
 int16_t apply_calibration(axis_calibration_factors_t* cal, int16_t input);
 void set_calibration(axis_calibration_factors_t* cal, uint8_t* data, uint8_t data_size);

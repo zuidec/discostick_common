@@ -8,11 +8,10 @@
 #ifndef INC_INPUT_FILTER_H_
 #define INC_INPUT_FILTER_H_
 
-typedef struct __attribute__((packed))  {
-	float alpha;
-	float output;
+typedef struct __attribute__((packed)) {
+    float alpha;
+    float output;
 } input_filter_t;
-
 
 void input_filter_init(input_filter_t* filter, float alpha);
 void input_filter_set_alpha(input_filter_t* filter, float alpha);

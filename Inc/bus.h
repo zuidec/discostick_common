@@ -6,7 +6,7 @@
  */
 
 #ifndef BUS_H
-#define BUS_H	// BEGIN BUS_H
+#define BUS_H // BEGIN BUS_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -17,8 +17,6 @@ extern "C" {
  */
 #include <stdint.h>
 #include <stddef.h>
-
-
 
 /*
  *	Defines
@@ -34,50 +32,47 @@ extern "C" {
  *	Structs, unions, etc...
  */
 
-
 typedef struct bus bus_t;
 /*
-* Execute a command-style SPI transaction.
-*
-* Typical sequence:
-* [CS low]
-* opcode 
-* address (0–4 bytes, MSB first)
-* dummy cycles (optional)
-* data phase (tx or rx)
-* [CS high]
-*
-* Parameters:
-* - bus : initialized bus instance
-* - opcode : command opcode
-* - addr : address value (ignored if addr_len == 0)
-* - addr_len : number of address bytes (0–4)
-* - dummy : number of dummy cycles (0 if unused)
-* - txbuf : data to transmit (NULL if reading)
-* - rxbuf : buffer to receive data (NULL if writing)
-* - len : number of data bytes
-*
-* Returns:
-* 0 on success, negative error code on failure
-*/
+ * Execute a command-style SPI transaction.
+ *
+ * Typical sequence:
+ * [CS low]
+ * opcode
+ * address (0–4 bytes, MSB first)
+ * dummy cycles (optional)
+ * data phase (tx or rx)
+ * [CS high]
+ *
+ * Parameters:
+ * - bus : initialized bus instance
+ * - opcode : command opcode
+ * - addr : address value (ignored if addr_len == 0)
+ * - addr_len : number of address bytes (0–4)
+ * - dummy : number of dummy cycles (0 if unused)
+ * - txbuf : data to transmit (NULL if reading)
+ * - rxbuf : buffer to receive data (NULL if writing)
+ * - len : number of data bytes
+ *
+ * Returns:
+ * 0 on success, negative error code on failure
+ */
 typedef int (*bus_read_fn)(
-    bus_t* bus, 
-    uint8_t opcode, 
-    uint32_t addr, 
-    uint8_t addr_len, 
-    uint8_t dummy, 
-    uint8_t* rxbuf, 
-    size_t len
-);
+    bus_t* bus,
+    uint8_t opcode,
+    uint32_t addr,
+    uint8_t addr_len,
+    uint8_t dummy,
+    uint8_t* rxbuf,
+    size_t len);
 typedef int (*bus_write_fn)(
-    bus_t* bus, 
-    uint8_t opcode, 
-    uint32_t addr, 
-    uint8_t addr_len, 
-    uint8_t dummy, 
-    const uint8_t* txbuf, 
-    size_t len
-);
+    bus_t* bus,
+    uint8_t opcode,
+    uint32_t addr,
+    uint8_t addr_len,
+    uint8_t dummy,
+    const uint8_t* txbuf,
+    size_t len);
 
 struct bus {
     bus_write_fn write;
@@ -85,8 +80,6 @@ struct bus {
     uint32_t (*get_tick)(void);
     void* ctx;
 };
-
-
 
 /*
  *  Function prototypes
@@ -96,4 +89,4 @@ struct bus {
 }
 #endif
 
-#endif	// END BUS_H
+#endif // END BUS_H

@@ -10,7 +10,7 @@
 #ifdef HAL_QSPI_MODULE_ENABLED
 
 static int qspi_bus_write(bus_t* bus, uint8_t opcode, uint32_t addr, uint8_t addr_len,
-                        uint8_t dummy, const uint8_t* txbuf, size_t len)    {
+                          uint8_t dummy, const uint8_t* txbuf, size_t len) {
 
     qspi_bus_ctx_t* ctx = (qspi_bus_ctx_t*)bus->ctx;
     QSPI_HandleTypeDef* hqspi = (QSPI_HandleTypeDef*)ctx->hqspi;
@@ -21,7 +21,7 @@ static int qspi_bus_write(bus_t* bus, uint8_t opcode, uint32_t addr, uint8_t add
     cmd.InstructionMode = QSPI_INSTRUCTION_1_LINE;
     cmd.Instruction = opcode;
 
-    switch(addr_len)    {
+    switch(addr_len) {
         case ADDR_32_BIT:
             cmd.AddressSize = QSPI_ADDRESS_32_BITS;
             break;
@@ -45,10 +45,10 @@ static int qspi_bus_write(bus_t* bus, uint8_t opcode, uint32_t addr, uint8_t add
     cmd.DdrMode = QSPI_DDR_MODE_DISABLE;
     cmd.DdrHoldHalfCycle = QSPI_DDR_HHC_ANALOG_DELAY;
     cmd.SIOOMode = QSPI_SIOO_INST_EVERY_CMD;
-    if(txbuf)  {
+    if(txbuf) {
         cmd.DataMode = QSPI_DATA_1_LINE;
     }
-    else    {
+    else {
         cmd.DataMode = QSPI_DATA_NONE;
     }
     cmd.NbData = len;
@@ -56,26 +56,28 @@ static int qspi_bus_write(bus_t* bus, uint8_t opcode, uint32_t addr, uint8_t add
 
     if(len > 0 && txbuf) {
         ret = HAL_QSPI_Command(hqspi, &cmd, ctx->timeout);
-        if(HAL_OK!= ret) {
-        	__asm__("bkpt 2");
-        	goto error;
+        if(HAL_OK != ret) {
+            __asm__("bkpt 2");
+            goto error;
         }
         ret = HAL_QSPI_Transmit(hqspi, (uint8_t*)txbuf, ctx->timeout);
-        if(HAL_OK!= ret) {
-        	__asm__("bkpt 2");
-        	goto error;
+        if(HAL_OK != ret) {
+            __asm__("bkpt 2");
+            goto error;
         }
     }
-    else    { // Command only
+    else { // Command only
         ret = HAL_QSPI_Command(hqspi, &cmd, ctx->timeout);
-        if(HAL_OK!= ret) {goto error;}
+        if(HAL_OK != ret) {
+            goto error;
+        }
     }
 
 error:
     return ret;
 }
 static int qspi_bus_read(bus_t* bus, uint8_t opcode, uint32_t addr, uint8_t addr_len,
-                        uint8_t dummy, uint8_t* rxbuf, size_t len)    {
+                         uint8_t dummy, uint8_t* rxbuf, size_t len) {
 
     qspi_bus_ctx_t* ctx = (qspi_bus_ctx_t*)bus->ctx;
     QSPI_HandleTypeDef* hqspi = (QSPI_HandleTypeDef*)ctx->hqspi;
@@ -86,7 +88,7 @@ static int qspi_bus_read(bus_t* bus, uint8_t opcode, uint32_t addr, uint8_t addr
     cmd.InstructionMode = QSPI_INSTRUCTION_1_LINE;
     cmd.Instruction = opcode;
 
-    switch(addr_len)    {
+    switch(addr_len) {
         case ADDR_32_BIT:
             cmd.AddressSize = QSPI_ADDRESS_32_BITS;
             break;
@@ -110,10 +112,10 @@ static int qspi_bus_read(bus_t* bus, uint8_t opcode, uint32_t addr, uint8_t addr
     cmd.DdrMode = QSPI_DDR_MODE_DISABLE;
     cmd.DdrHoldHalfCycle = QSPI_DDR_HHC_ANALOG_DELAY;
     cmd.SIOOMode = QSPI_SIOO_INST_EVERY_CMD;
-    if(rxbuf)  {
+    if(rxbuf) {
         cmd.DataMode = QSPI_DATA_1_LINE;
     }
-    else    {
+    else {
         cmd.DataMode = QSPI_DATA_NONE;
     }
     cmd.NbData = len;
@@ -121,38 +123,40 @@ static int qspi_bus_read(bus_t* bus, uint8_t opcode, uint32_t addr, uint8_t addr
 
     if(len > 0 && rxbuf) {
         ret = HAL_QSPI_Command(hqspi, &cmd, ctx->timeout);
-        if(HAL_OK!= ret) {
-        	__asm__("bkpt 2");
-        	goto error;
+        if(HAL_OK != ret) {
+            __asm__("bkpt 2");
+            goto error;
         }
         ret = HAL_QSPI_Receive(hqspi, rxbuf, ctx->timeout);
-        if(HAL_OK!= ret) {
-        	__asm__("bkpt 2");
-        	goto error;
+        if(HAL_OK != ret) {
+            __asm__("bkpt 2");
+            goto error;
         }
     }
-    else    { // Command only
+    else { // Command only
         ret = HAL_QSPI_Command(hqspi, &cmd, ctx->timeout);
-        if(HAL_OK!= ret) {goto error;}
+        if(HAL_OK != ret) {
+            goto error;
+        }
     }
 
 error:
     return ret;
 }
 
-int qspi_bus_init(bus_t *bus, qspi_bus_ctx_t *ctx)    {
-    if(!bus || !ctx)    {
+int qspi_bus_init(bus_t* bus, qspi_bus_ctx_t* ctx) {
+    if(!bus || !ctx) {
         return -1;
     }
-    bus->read= qspi_bus_read;
-    bus->write= qspi_bus_write;
+    bus->read = qspi_bus_read;
+    bus->write = qspi_bus_write;
     bus->get_tick = HAL_GetTick;
     bus->ctx = ctx;
     ctx->timeout = QSPI_BUS_TIMEOUT_MS;
     return 0;
 }
 
-void qspi_bus_set_timeout(qspi_bus_ctx_t* ctx, uint32_t millis)   {
+void qspi_bus_set_timeout(qspi_bus_ctx_t* ctx, uint32_t millis) {
     ctx->timeout = millis;
 }
 

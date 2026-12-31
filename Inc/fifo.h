@@ -11,7 +11,7 @@
 #include "stdbool.h"
 #include "stdint.h"
 
-typedef struct fifo_buffer_t    {
+typedef struct fifo_buffer_t {
 
     uint8_t* buffer;
     uint32_t mask;
@@ -29,6 +29,5 @@ void fifo_flush_unread(fifo_buffer_t* fifo);
 uint8_t fifo_peek(fifo_buffer_t* fifo, uint32_t peek_distance);
 uint32_t fifo_peek_continuous(fifo_buffer_t* fifo, uint8_t* data, uint32_t distance, uint32_t size);
 void fifo_push_read_index(fifo_buffer_t* fifo, uint32_t distance);
-
 
 #endif /* INC_FIFO_H_ */

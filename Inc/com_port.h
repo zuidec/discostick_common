@@ -5,7 +5,7 @@
  */
 
 #ifndef COM_PORT_H
-#define COM_PORT_H	// BEGIN COM_PORT_H
+#define COM_PORT_H // BEGIN COM_PORT_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -20,7 +20,6 @@ extern "C" {
 #include "config_check.h"
 #include "uart.h"
 #include "com_packet.h"
-
 
 /*
  *	Defines
@@ -42,8 +41,7 @@ extern "C" {
  */
 typedef struct com_port_t com_port_t;
 
-
-typedef struct com_port_cmd_t{
+typedef struct com_port_cmd_t {
     com_packet_t packet;
     uint32_t sent_time;
     uint32_t timeout_ms;
@@ -52,7 +50,7 @@ typedef struct com_port_cmd_t{
     bool is_pending;
 } com_port_cmd_t;
 
-typedef enum    {
+typedef enum {
     COM_RESP_ACK,
     COM_RESP_NACK,
     COM_RESP_REPLY
@@ -65,7 +63,7 @@ typedef struct com_port_cfg_t {
     void (*receive_cb)(com_packet_t* packet);
 } com_port_cfg_t;
 
-struct com_port_t   {
+struct com_port_t {
     uart_handle_t* uart;
     com_port_cmd_t cmd;
     com_packet_t rx_packet;
@@ -74,19 +72,17 @@ struct com_port_t   {
     bool is_initialized;
 };
 
-
 /*
  *	Function prototypes
  */
 
 void com_port_init(com_port_t* port, uart_handle_t* uart, const com_port_cfg_t* config);
 void com_port_send(com_port_t* port, com_packet_t* packet);
-void com_port_send_cmd(com_port_t *port, com_addr_t dest, cmd_type_t command, uint8_t* data, uint32_t size);
+void com_port_send_cmd(com_port_t* port, com_addr_t dest, cmd_type_t command, uint8_t* data, uint32_t size);
 void com_port_update(com_port_t* port);
-
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif	// END COM_PORT_H
+#endif // END COM_PORT_H

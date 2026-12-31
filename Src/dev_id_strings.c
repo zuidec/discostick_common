@@ -18,14 +18,13 @@ const char* str_L5 = "STM32L5\0";
 const char* str_U5 = "STM32U5\0";
 const char* str_WL = "STM32WL\0";
 const char* str_WB = "STM32WB\0";
-const char* str_MP1= "STM32MP1\0";
+const char* str_MP1 = "STM32MP1\0";
 const char* str_unknown = "unknown\0";
 
-const char* get_stm32_family_str(uint16_t devid)  {
+const char* get_stm32_family_str(uint16_t devid) {
     const char* devstr = str_unknown;
 
-    switch (devid)
-    {
+    switch(devid) {
         /* ---------- F0 ---------- */
         case STM32_DEV_ID_F0:
             devstr = str_F0;

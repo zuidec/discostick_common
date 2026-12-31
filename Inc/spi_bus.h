@@ -6,7 +6,7 @@
  */
 
 #ifndef SPI_BUS_H
-#define SPI_BUS_H	// BEGIN SPI_BUS_H
+#define SPI_BUS_H // BEGIN SPI_BUS_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,25 +18,22 @@ extern "C" {
 #include <stdint.h>
 #include "bus.h"
 
-
 /*
  *	Defines
  */
 
 #define SPI_BUS_TIMEOUT_MS (100)
 
-
 /*
  *	Structs, unions, etc...
  */
 
 typedef struct {
-    void *hspi; /* SPI_HandleTypeDef* */
-    void *cs_port; /* GPIO_TypeDef* */
+    void* hspi;    /* SPI_HandleTypeDef* */
+    void* cs_port; /* GPIO_TypeDef* */
     uint16_t cs_pin;
     uint32_t timeout;
 } spi_bus_ctx_t;
-
 
 /*
  *	Function prototypes
@@ -45,10 +42,8 @@ typedef struct {
 int spi_bus_init(bus_t* bus, spi_bus_ctx_t* ctx);
 void spi_bus_set_timeout(spi_bus_ctx_t* ctx, uint32_t millis);
 
-
-
 #ifdef __cplusplus
 }
 #endif
 
-#endif	// END SPI_BUS_H
+#endif // END SPI_BUS_H

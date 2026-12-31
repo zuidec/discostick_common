@@ -2,13 +2,13 @@
  *	config_check.h
  *
  *  Compile-time checks to ensure no required configs are missing.
- *  Checks project's discostick_config.h in the project root 
+ *  Checks project's discostick_config.h in the project root
  *
  *	Created by zuidec on 12/27/26
  */
 
 #ifndef CONFIG_CHECK_H
-#define CONFIG_CHECK_H	// BEGIN CONFIG_CHECK_H
+#define CONFIG_CHECK_H // BEGIN CONFIG_CHECK_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -46,4 +46,4 @@ extern "C" {
 }
 #endif
 
-#endif	// END CONFIG_CHECK_H
+#endif // END CONFIG_CHECK_H

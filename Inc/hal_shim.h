@@ -6,11 +6,9 @@
  */
 
 #ifndef HAL_SHIM_H
-#define HAL_SHIM_H	// BEGIN HAL_SHIM_H
+#define HAL_SHIM_H // BEGIN HAL_SHIM_H
 
 #pragma once
 #include "main.h"
 
-
-
-#endif	// END HAL_SHIM_H
+#endif // END HAL_SHIM_H
