@@ -257,7 +257,7 @@ bool verify_calibration(axis_calibration_factors_t* cal) {
     if(cal->logical_max < cal->logical_min) {
         ret = false;
     }
-    else if(cal->alpha > 1.0f || cal->alpha < 0.0f) {
+    else if(cal->alpha > 1.0f || cal->alpha <= 0.0f) {
         ret = false;
     }
     else if(absval_int(cal->logical_max) + absval_int(cal->logical_min) != cal->logical_range) {
