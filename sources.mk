@@ -8,6 +8,7 @@ DISCO_COMMON_SRCS := \
 	Src/axis_control.c \
 	Src/axis_device.c \
 	Src/bitutils.c \
+	Src/board.c \
 	Src/com_packet.c \
 	Src/com_port.c \
 	Src/dev_id_strings.c \
