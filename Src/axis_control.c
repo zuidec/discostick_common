@@ -242,11 +242,11 @@ void recalculate_calibration(axis_calibration_factors_t* cal) {
     else {
         if(cal->zero != cal->physical_max && cal->zero != cal->physical_min) {
             cal->step_size_pos = ((float)cal->logical_range / 2.0f) / (float)(cal->physical_max - cal->zero);
-            cal->step_size_neg = -1.0f * (((float)cal->logical_range / 2.0f) / (float)(cal->zero - cal->physical_max));
+            cal->step_size_neg = -1.0f * (((float)cal->logical_range / 2.0f) / (float)(cal->zero - cal->physical_min));
         }
         else {
             cal->step_size_pos = ((float)cal->logical_range / 2.0f) / ((float)(cal->physical_max - cal->zero) + 0.001f);
-            cal->step_size_neg = -1.0f * (((float)cal->logical_range / 2.0f) / ((float)(cal->zero - cal->physical_max) + 0.001f));
+            cal->step_size_neg = -1.0f * (((float)cal->logical_range / 2.0f) / ((float)(cal->zero - cal->physical_min) + 0.001f));
         }
     }
 }
@@ -275,7 +275,7 @@ bool verify_calibration(axis_calibration_factors_t* cal) {
         if(cal->physical_max < cal->physical_min) {
             ret = false;
         }
-        else if(absval_int(cal->physical_max) + absval_int(cal->physical_min) != cal->physical_range) {
+        else if(cal->physical_max - cal->physical_min != cal->physical_range) {
             ret = false;
         }
         else if(cal->zero > cal->physical_max || cal->zero < cal->physical_min) {
