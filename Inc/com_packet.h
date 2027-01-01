@@ -51,8 +51,6 @@ typedef enum cmd_type_t {
     CMD_STEP_ON = 0x0F,
     CMD_STEP_OFF = 0x11,
     CMD_GET_DEVS = 0x12,
-    CMD_GET_ALPHA = 0x13,
-    CMD_SET_ALPHA = 0x14
 } cmd_type_t;
 
 typedef enum com_addr_t {

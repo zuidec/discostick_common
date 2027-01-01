@@ -172,7 +172,6 @@ void com_packet_create_cmd(com_packet_t* packet, com_addr_t addr, cmd_type_t com
     com_packet_clear(packet);
     switch(command) {
         case CMD_SET_CAL:
-        case CMD_SET_ALPHA:
             if((uint32_t)para_data == (uint32_t)NULL) {
                 cp_assert();
             }
@@ -190,7 +189,6 @@ void com_packet_create_cmd(com_packet_t* packet, com_addr_t addr, cmd_type_t com
             break;
         case CMD_GET_CAL:
         case CMD_GET_POS:
-        case CMD_GET_ALPHA:
         case CMD_STEP_ON:
         case CMD_STEP_OFF:
             if((uint32_t)para_data == (uint32_t)NULL) {

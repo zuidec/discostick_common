@@ -110,7 +110,6 @@ void com_port_update(com_port_t* port) {
                         if(cmd == CMD_SET_CAL ||
                            cmd == CMD_STEP_OFF ||
                            cmd == CMD_STEP_ON ||
-                           cmd == CMD_SET_ALPHA ||
                            cmd == CMD_CDR_DS ||
                            cmd == CMD_CDR_EN) {
                             if(port->cmd.is_pending) {
