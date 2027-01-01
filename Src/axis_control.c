@@ -29,20 +29,33 @@
  *  Variables
  *****************************************************************************/
 
-axis_calibration_factors_t cal_factor_template = {
-    .physical_max = DEFAULT_LOGICAL_MAX,
-    .physical_min = DEFAULT_LOGICAL_MIN,
-    .physical_range = DEFAULT_LOGICAL_MAX - DEFAULT_LOGICAL_MIN,
-    .logical_max = DEFAULT_LOGICAL_MAX,
-    .logical_min = DEFAULT_LOGICAL_MIN,
-    .logical_range = DEFAULT_LOGICAL_MAX - DEFAULT_LOGICAL_MIN,
+axis_calibration_factors_t one_way_cal_factor_template = {
+    .physical_max = ONE_WAY_LOGICAL_MAX,
+    .physical_min = ONE_WAY_LOGICAL_MIN,
+    .physical_range = ONE_WAY_LOGICAL_MAX - ONE_WAY_LOGICAL_MIN,
+    .logical_max = ONE_WAY_LOGICAL_MAX,
+    .logical_min = ONE_WAY_LOGICAL_MIN,
+    .logical_range = ONE_WAY_LOGICAL_MAX - ONE_WAY_LOGICAL_MIN,
+    .zero = 0,
+    .step_size_pos = 1.0f,
+    .step_size_neg = 0.0f,
+    .alpha = 0.3f,
+    .is_inferred_zero = 1,
+    .is_symmetric = 0};
+
+axis_calibration_factors_t two_way_cal_factor_template = {
+    .physical_max = TWO_WAY_LOGICAL_MAX,
+    .physical_min = TWO_WAY_LOGICAL_MIN,
+    .physical_range = TWO_WAY_LOGICAL_MAX - TWO_WAY_LOGICAL_MIN,
+    .logical_max = TWO_WAY_LOGICAL_MAX,
+    .logical_min = TWO_WAY_LOGICAL_MIN,
+    .logical_range = TWO_WAY_LOGICAL_MAX - TWO_WAY_LOGICAL_MIN,
     .zero = 0,
     .step_size_pos = 1.0f,
     .step_size_neg = -1.0f,
     .alpha = 0.3f,
-    .is_inferred_zero = 1,
+    .is_inferred_zero = 0,
     .is_symmetric = 1};
-
 /******************************************************************************
  * Static Functions
  *****************************************************************************/

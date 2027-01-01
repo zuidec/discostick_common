@@ -6,8 +6,10 @@
 
 DISCO_COMMON_SRCS := \
 	Src/axis_control.c \
+	Src/axis_device.c \
 	Src/bitutils.c \
 	Src/com_packet.c \
+	Src/com_port.c \
 	Src/dev_id_strings.c \
 	Src/fault_log.c \
 	Src/fifo.c \
@@ -19,8 +21,7 @@ DISCO_COMMON_SRCS := \
 	Src/qspi_bus.c \
 	Src/stepper.c \
 	Src/uart.c \
-	Src/w25qxx.c \
-	Src/com_port.c
+	Src/w25qxx.c 
 
 # Vendored littlefs sources this module actually needs -- deliberately just
 # these two files, not a wildcard over 3rd_party/littlefs (which also holds

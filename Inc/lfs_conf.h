@@ -67,8 +67,6 @@ int32_t init_flashfs(bus_t* flash_dev);
 
 int32_t read_file(const char* filename, uint8_t* data, uint32_t size);
 int32_t save_file(const char* filename, const uint8_t* data, uint32_t size);
-int32_t load_calibration(uint8_t axis, uint8_t* data, uint32_t size);
-int32_t save_calibration(uint8_t axis, uint8_t* data, uint32_t size);
 
 int32_t fault_log_get_size(uint32_t* out_size);
 int32_t fault_log_append(const uint8_t* data, uint32_t size, uint32_t* file_size);

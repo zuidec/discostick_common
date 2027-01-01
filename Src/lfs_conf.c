@@ -11,27 +11,11 @@
 #include "logger.h"
 #include "bus.h"
 
-#define PITCH_CONFIG_FILENAME   "pitch_config"
-#define ROLL_CONFIG_FILENAME    "roll_config"
-#define YAW_CONFIG_FILENAME     "yaw_config"
-#define THRUST_CONFIG_FILENAME  "thrust_config"
-#define L_BRAKE_CONFIG_FILENAME "l_brake_config"
-#define R_BRAKE_CONFIG_FILENAME "r_brake_config"
 #define LOG_PREFIX              "[flashfs]"
 
 #ifdef USE_HW_CRC
 #define LFS_CRC(x, y, z) crc32_calc(x, y, z)
 #endif
-
-//
-// These are defined in axis_control.h, avoiding including unnecessary headers
-//
-#define AXIS_PITCH   0x01
-#define AXIS_ROLL    0x02
-#define AXIS_YAW     0x03
-#define AXIS_THRUST  0x04
-#define AXIS_L_BRAKE 0x05
-#define AXIS_R_BRAKE 0x06
 
 /******************************************************************************
  *  Functions declarations
@@ -194,8 +178,7 @@ int32_t init_flashfs(bus_t* flash_dev) {
 int32_t read_file(const char* filename, uint8_t* data, uint32_t size) {
     int32_t ret = 0;
     if(true != fs_initialized) {
-        ret = FS_ERR_NO_INIT;
-        goto cleanup;
+        return FS_ERR_NO_INIT;
     }
 
     ret = lfs_mount(&flash_fs, &flash_config);
@@ -209,18 +192,18 @@ int32_t read_file(const char* filename, uint8_t* data, uint32_t size) {
         goto cleanup;
     }
     ret = lfs_file_read(&flash_fs, &config_file, data, size);
+    int32_t result = ret;
     if(ret < 0) {
         log_file_read_error((char*)filename, ret);
         goto cleanup;
     }
-    int32_t result = ret;
     ret = lfs_file_close(&flash_fs, &config_file);
-    if(ret > 0) {
+    if(ret < 0) {
         log_file_close_error((char*)filename, ret);
         goto cleanup;
     }
 
-    ret = result; // Return the result from write if successful
+    ret = result; // Return the result from read if successful
 cleanup:
     (void)lfs_unmount(&flash_fs); // Can safely ignore return, always returns 0
                                   // without threads
@@ -230,8 +213,7 @@ cleanup:
 int32_t save_file(const char* filename, const uint8_t* data, uint32_t size) {
     int32_t ret = 0;
     if(true != fs_initialized) {
-        ret = FS_ERR_NO_INIT;
-        goto cleanup;
+        return FS_ERR_NO_INIT;
     }
 
     ret = lfs_mount(&flash_fs, &flash_config);
@@ -239,19 +221,19 @@ int32_t save_file(const char* filename, const uint8_t* data, uint32_t size) {
         log_fs_mount_error(ret);
         goto cleanup;
     }
-    ret = lfs_file_opencfg(&flash_fs, &config_file, filename, LFS_O_RDWR | LFS_O_CREAT, &file_cfg);
+    ret = lfs_file_opencfg(&flash_fs, &config_file, filename, LFS_O_RDWR | LFS_O_CREAT | LFS_O_TRUNC, &file_cfg);
     if(ret < 0) {
         log_file_open_error((char*)filename, ret);
         goto cleanup;
     }
-    int32_t result = ret;
     ret = lfs_file_write(&flash_fs, &config_file, data, size);
+    int32_t result = ret;
     if(ret < 0) {
         log_file_write_error((char*)filename, ret);
         goto cleanup;
     }
     ret = lfs_file_close(&flash_fs, &config_file);
-    if(ret > 0) {
+    if(ret < 0) {
         log_file_close_error((char*)filename, ret);
         goto cleanup;
     }
@@ -260,298 +242,6 @@ int32_t save_file(const char* filename, const uint8_t* data, uint32_t size) {
 cleanup:
     (void)lfs_unmount(&flash_fs); // Can safely ignore return, always returns 0
                                   // without threads
-    return ret;
-}
-
-int32_t load_calibration(uint8_t axis, uint8_t* data, uint32_t size) {
-    int32_t ret = 0;
-    if(true != fs_initialized) {
-        ret = FS_ERR_NO_INIT;
-        return ret;
-    }
-
-    int result = lfs_mount(&flash_fs, &flash_config);
-    if(result < 0) {
-        log_fs_mount_error(result);
-    }
-    switch(axis) {
-        case AXIS_PITCH:
-            if(result >= 0) {
-                // result = lfs_file_open(&flash_fs, &config_file, PITCH_CONFIG_FILENAME, LFS_O_RDONLY );
-                result = lfs_file_opencfg(&flash_fs, &config_file, PITCH_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg);
-                if(result < 0) {
-                    log_file_open_error(PITCH_CONFIG_FILENAME, result);
-                }
-            }
-            if(result >= 0) {
-                result = lfs_file_read(&flash_fs, &config_file, data, size);
-                ret = result;
-                if(result < 0) {
-                    log_file_read_error(PITCH_CONFIG_FILENAME, result);
-                }
-                result = lfs_file_close(&flash_fs, &config_file);
-                if(result > 0) {
-                    log_file_close_error(PITCH_CONFIG_FILENAME, result);
-                }
-            }
-            break;
-        case AXIS_ROLL:
-            if(result >= 0) {
-                // result = lfs_file_open(&flash_fs, &config_file, ROLL_CONFIG_FILENAME, LFS_O_RDONLY );
-                result = lfs_file_opencfg(&flash_fs, &config_file, ROLL_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg);
-                if(result < 0) {
-                    log_file_open_error(ROLL_CONFIG_FILENAME, result);
-                }
-            }
-            if(result >= 0) {
-                result = lfs_file_read(&flash_fs, &config_file, data, size);
-                ret = result;
-                if(result < 0) {
-                    log_file_read_error(ROLL_CONFIG_FILENAME, result);
-                }
-                result = lfs_file_close(&flash_fs, &config_file);
-                if(result > 0) {
-                    log_file_close_error(ROLL_CONFIG_FILENAME, result);
-                }
-            }
-            break;
-        case AXIS_THRUST:
-            if(result >= 0) {
-                result = lfs_file_opencfg(&flash_fs, &config_file, THRUST_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg);
-                if(result < 0) {
-                    log_file_open_error(THRUST_CONFIG_FILENAME, result);
-                }
-            }
-            if(result >= 0) {
-                result = lfs_file_read(&flash_fs, &config_file, data, size);
-                ret = result;
-                if(result < 0) {
-                    log_file_read_error(THRUST_CONFIG_FILENAME, result);
-                }
-                result = lfs_file_close(&flash_fs, &config_file);
-                if(result > 0) {
-                    log_file_close_error(THRUST_CONFIG_FILENAME, result);
-                }
-            }
-            break;
-        case AXIS_YAW:
-            if(result >= 0) {
-                result = lfs_file_opencfg(&flash_fs, &config_file, YAW_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg);
-                if(result < 0) {
-                    log_file_open_error(YAW_CONFIG_FILENAME, result);
-                }
-            }
-            if(result >= 0) {
-                result = lfs_file_read(&flash_fs, &config_file, data, size);
-                ret = result;
-                if(result < 0) {
-                    log_file_read_error(YAW_CONFIG_FILENAME, result);
-                }
-                result = lfs_file_close(&flash_fs, &config_file);
-                if(result > 0) {
-                    log_file_close_error(YAW_CONFIG_FILENAME, result);
-                }
-            }
-            break;
-        case AXIS_L_BRAKE:
-            if(result >= 0) {
-                result = lfs_file_opencfg(&flash_fs, &config_file, L_BRAKE_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg);
-                if(result < 0) {
-                    log_file_open_error(L_BRAKE_CONFIG_FILENAME, result);
-                }
-            }
-            if(result >= 0) {
-                result = lfs_file_read(&flash_fs, &config_file, data, size);
-                ret = result;
-                if(result < 0) {
-                    log_file_read_error(L_BRAKE_CONFIG_FILENAME, result);
-                }
-                result = lfs_file_close(&flash_fs, &config_file);
-                if(result > 0) {
-                    log_file_close_error(L_BRAKE_CONFIG_FILENAME, result);
-                }
-            }
-            break;
-        case AXIS_R_BRAKE:
-            if(result >= 0) {
-                result = lfs_file_opencfg(&flash_fs, &config_file, R_BRAKE_CONFIG_FILENAME, LFS_O_RDONLY, &file_cfg);
-                if(result < 0) {
-                    log_file_open_error(R_BRAKE_CONFIG_FILENAME, result);
-                }
-            }
-            if(result >= 0) {
-                result = lfs_file_read(&flash_fs, &config_file, data, size);
-                ret = result;
-                if(result < 0) {
-                    log_file_read_error(R_BRAKE_CONFIG_FILENAME, result);
-                }
-                result = lfs_file_close(&flash_fs, &config_file);
-                if(result > 0) {
-                    log_file_close_error(R_BRAKE_CONFIG_FILENAME, result);
-                }
-            }
-            break;
-        default:
-            result = FS_ERR_NO_AXIS;
-            break;
-    }
-
-    (void)lfs_unmount(&flash_fs); // Can safely ignore return, always returns 0
-                                  // without threads
-    if(result < 0) {
-        ret = result;
-    }
-
-    // Else returining bytes read
-    return ret;
-}
-
-int32_t save_calibration(uint8_t axis, uint8_t* data, uint32_t size) {
-    int32_t ret = 0;
-    if(true != fs_initialized) {
-        ret = FS_ERR_NO_INIT;
-    }
-
-    int result = lfs_mount(&flash_fs, &flash_config);
-    if(result < 0) {
-        log_fs_mount_error(result);
-    }
-    switch(axis) {
-        case AXIS_PITCH:
-            if(result >= 0) {
-                result = lfs_file_opencfg(&flash_fs, &config_file, PITCH_CONFIG_FILENAME, LFS_O_RDWR | LFS_O_CREAT, &file_cfg);
-                if(result < 0) {
-                    log_file_open_error(PITCH_CONFIG_FILENAME, result);
-                }
-            }
-            if(result >= 0) {
-                lfs_file_rewind(&flash_fs, &config_file);
-                result = lfs_file_write(&flash_fs, &config_file, data, size);
-                ret = result;
-                if(result < 0) {
-                    log_file_write_error(PITCH_CONFIG_FILENAME, result);
-                }
-                result = lfs_file_close(&flash_fs, &config_file);
-                if(result > 0) {
-                    log_file_close_error(PITCH_CONFIG_FILENAME, result);
-                }
-            }
-            break;
-        case AXIS_ROLL:
-            if(result >= 0) {
-                // result = lfs_file_open(&flash_fs, &config_file, ROLL_CONFIG_FILENAME, LFS_O_RDWR | LFS_O_CREAT);
-                result = lfs_file_opencfg(&flash_fs, &config_file, ROLL_CONFIG_FILENAME, LFS_O_RDWR | LFS_O_CREAT, &file_cfg);
-                if(result < 0) {
-                    log_file_open_error(ROLL_CONFIG_FILENAME, result);
-                }
-            }
-            if(result >= 0) {
-                lfs_file_rewind(&flash_fs, &config_file);
-                result = lfs_file_write(&flash_fs, &config_file, data, size);
-                ret = result;
-                if(result < 0) {
-                    log_file_write_error(ROLL_CONFIG_FILENAME, result);
-                }
-                result = lfs_file_close(&flash_fs, &config_file);
-                if(result > 0) {
-                    log_file_close_error(ROLL_CONFIG_FILENAME, result);
-                }
-            }
-            break;
-        case AXIS_THRUST:
-            if(result >= 0) {
-                // result = lfs_file_open(&flash_fs, &config_file, THRUST_CONFIG_FILENAME, LFS_O_RDWR | LFS_O_CREAT);
-                result = lfs_file_opencfg(&flash_fs, &config_file, THRUST_CONFIG_FILENAME, LFS_O_RDWR | LFS_O_CREAT, &file_cfg);
-                if(result < 0) {
-                    log_file_open_error(THRUST_CONFIG_FILENAME, result);
-                }
-            }
-            if(result >= 0) {
-                lfs_file_rewind(&flash_fs, &config_file);
-                result = lfs_file_write(&flash_fs, &config_file, data, size);
-                ret = result;
-                if(result < 0) {
-                    log_file_write_error(THRUST_CONFIG_FILENAME, result);
-                }
-                result = lfs_file_close(&flash_fs, &config_file);
-                if(result > 0) {
-                    log_file_close_error(THRUST_CONFIG_FILENAME, result);
-                }
-            }
-            break;
-        case AXIS_YAW:
-            if(result >= 0) {
-                // result = lfs_file_open(&flash_fs, &config_file, YAW_CONFIG_FILENAME, LFS_O_RDWR | LFS_O_CREAT);
-                result = lfs_file_opencfg(&flash_fs, &config_file, YAW_CONFIG_FILENAME, LFS_O_RDWR | LFS_O_CREAT, &file_cfg);
-                if(result < 0) {
-                    log_file_open_error(YAW_CONFIG_FILENAME, result);
-                }
-            }
-            if(result >= 0) {
-                lfs_file_rewind(&flash_fs, &config_file);
-                result = lfs_file_write(&flash_fs, &config_file, data, size);
-                ret = result;
-                if(result < 0) {
-                    log_file_write_error(YAW_CONFIG_FILENAME, result);
-                }
-                result = lfs_file_close(&flash_fs, &config_file);
-                if(result > 0) {
-                    log_file_close_error(YAW_CONFIG_FILENAME, result);
-                }
-            }
-            break;
-        case AXIS_L_BRAKE:
-            if(result >= 0) {
-                // result = lfs_file_open(&flash_fs, &config_file, L_BRAKE_CONFIG_FILENAME, LFS_O_RDWR | LFS_O_CREAT);
-                result = lfs_file_opencfg(&flash_fs, &config_file, L_BRAKE_CONFIG_FILENAME, LFS_O_RDWR | LFS_O_CREAT, &file_cfg);
-                if(result < 0) {
-                    log_file_open_error(L_BRAKE_CONFIG_FILENAME, result);
-                }
-            }
-            if(result >= 0) {
-                result = lfs_file_write(&flash_fs, &config_file, data, size);
-                ret = result;
-                if(result < 0) {
-                    log_file_read_error(L_BRAKE_CONFIG_FILENAME, result);
-                }
-                result = lfs_file_close(&flash_fs, &config_file);
-                if(result > 0) {
-                    log_file_close_error(L_BRAKE_CONFIG_FILENAME, result);
-                }
-            }
-            break;
-        case AXIS_R_BRAKE:
-            if(result >= 0) {
-                // result = lfs_file_open(&flash_fs, &config_file, R_BRAKE_CONFIG_FILENAME, LFS_O_RDWR | LFS_O_CREAT);
-                result = lfs_file_opencfg(&flash_fs, &config_file, R_BRAKE_CONFIG_FILENAME, LFS_O_RDWR | LFS_O_CREAT, &file_cfg);
-                if(result < 0) {
-                    log_file_open_error(R_BRAKE_CONFIG_FILENAME, result);
-                }
-            }
-            if(result >= 0) {
-                result = lfs_file_write(&flash_fs, &config_file, data, size);
-                ret = result;
-                if(result < 0) {
-                    log_file_read_error(R_BRAKE_CONFIG_FILENAME, result);
-                }
-                result = lfs_file_close(&flash_fs, &config_file);
-                if(result > 0) {
-                    log_file_close_error(R_BRAKE_CONFIG_FILENAME, result);
-                }
-            }
-            break;
-        default:
-            result = FS_ERR_NO_AXIS;
-            break;
-    }
-    // todo: brake calibrations
-    (void)lfs_unmount(&flash_fs); // Can safely ignore return, always returns 0
-                                  // without threads
-    if(result < 0) {
-        ret = result;
-    }
-
-    // Else returining bytes read
     return ret;
 }
 
@@ -580,8 +270,7 @@ int32_t fault_log_get_size(uint32_t* out_size) {
 int32_t fault_log_append(const uint8_t* data, uint32_t size, uint32_t* file_size) {
     int32_t ret = 0;
     if(true != fs_initialized) {
-        ret = FS_ERR_NO_INIT;
-        goto cleanup_no_mount;
+        return FS_ERR_NO_INIT;
     }
 
     ret = lfs_mount(&flash_fs, &flash_config);
@@ -612,7 +301,7 @@ int32_t fault_log_append(const uint8_t* data, uint32_t size, uint32_t* file_size
     }
 
     int32_t close_ret = lfs_file_close(&flash_fs, &config_file);
-    if(close_ret > 0) {
+    if(close_ret < 0) {
         log_file_close_error((char*)FAULT_LOG_ACTIVE_FILENAME, close_ret);
     }
 

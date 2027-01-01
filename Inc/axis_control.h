@@ -20,8 +20,10 @@
  *	Defines
  */
 
-#define DEFAULT_LOGICAL_MAX (1024)
-#define DEFAULT_LOGICAL_MIN (-1024)
+#define ONE_WAY_LOGICAL_MIN (0)
+#define ONE_WAY_LOGICAL_MAX (2048)
+#define TWO_WAY_LOGICAL_MIN (-1024)
+#define TWO_WAY_LOGICAL_MAX (1024)
 
 /*
  *	Structs, unions, etc...
@@ -89,7 +91,8 @@ typedef struct __attribute__((packed)) axis_handle_t {
  *  Exported variables
  */
 
-extern axis_calibration_factors_t cal_factor_template;
+extern axis_calibration_factors_t one_way_cal_factor_template;
+extern axis_calibration_factors_t two_way_cal_factor_template;
 
 /*
  *	Function prototypes
@@ -100,7 +103,6 @@ void set_calibration(axis_calibration_factors_t* cal, uint8_t* data, uint8_t dat
 void get_calibration(axis_calibration_factors_t* cal, uint8_t* data, uint8_t data_size);
 void clear_calibration(axis_calibration_factors_t* cal);
 void recalculate_calibration(axis_calibration_factors_t* cal);
-void save_calibrations(axis_calibration_factors_t* cal[], uint8_t calibration_count);
 bool verify_calibration(axis_calibration_factors_t* cal);
 
 #endif // END AXIS_CONTROL_H
