@@ -10,12 +10,6 @@
 #include "axis_control.h"
 
 #define LOG_PREFIX "[axdev]"
-//#define PITCH_CONFIG_FILENAME   "pitch_config"
-//#define ROLL_CONFIG_FILENAME    "roll_config"
-//#define YAW_CONFIG_FILENAME     "yaw_config"
-//#define THRUST_CONFIG_FILENAME  "thrust_config"
-//#define L_BRAKE_CONFIG_FILENAME "l_brake_config"
-//#define R_BRAKE_CONFIG_FILENAME "r_brake_config"
 
 bool axis_calibration_load(axis_device_t* dev)   {
     axis_calibration_factors_t cal = {0};
@@ -104,6 +98,7 @@ bool axis_device_calibration(axis_device_t* dev, void(*wait_for_ok)(uint32_t bli
     recalculate_calibration(&cal);
     if(true == verify_calibration(&cal) && axis_calibration_save(dev, &cal) == (int32_t)sizeof(cal))    {
         ret = true;
+        log_info("%sNew %s calibration saved: min %d, max %d, zero %d", LOG_PREFIX, dev->name, dev->calibration.physical_min, dev->calibration.physical_max, dev->calibration.zero);
     }
     return ret;
 }
@@ -158,12 +153,14 @@ com_response_t axis_device_command(axis_device_t* dev, com_packet_t* command, co
             if(NULL != dev->motor)  {
                 stepper_master_enable(dev->motor);
                 response = COM_RESP_ACK;
+                log_info("%sReceived STEP_ON command, stepper enabled", LOG_PREFIX);
             }
             break;
         case CMD_STEP_OFF:
             if(NULL != dev->motor)  {
                 stepper_master_disable(dev->motor);
                 response = COM_RESP_ACK;
+                log_info("%sReceived STEP_OFF command, stepper disabled", LOG_PREFIX);
             }
             break;
         default:
