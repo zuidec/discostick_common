@@ -73,6 +73,9 @@ int32_t axis_calibration_save(axis_device_t *dev, axis_calibration_factors_t* ca
 int16_t axis_device_update(axis_device_t* dev)  {
 
     int16_t value = apply_calibration(&dev->calibration, (int16_t)*dev->adc_raw);
+    if(dev->is_inverted) {
+        value = dev->calibration.logical_max + dev->calibration.logical_min - value;
+    }
     return (int16_t)input_filter_update(&dev->filter, (float)value);
 }
 
@@ -89,10 +92,13 @@ bool axis_device_calibration(axis_device_t* dev, void(*wait_for_ok)(uint32_t bli
     bool ret = false;
     axis_calibration_factors_t cal = dev->calibration;
 
+    log_info("%sMove axis to maximum", LOG_PREFIX);
     wait_for_ok(500);
     cal.physical_max = read_average(dev->adc_raw);
+    log_info("%sCaptured maximum, move axis to minimum", LOG_PREFIX);
     wait_for_ok(150);
     cal.physical_min = read_average(dev->adc_raw);
+    log_info("%sCaptured minimum", LOG_PREFIX);
 
     cal.is_inferred_zero = true; // no center captured, use the midpoint
     recalculate_calibration(&cal);

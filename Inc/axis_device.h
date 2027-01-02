@@ -31,6 +31,7 @@ extern "C" {
  */
 typedef struct {
     axis_t axis;
+    bool is_inverted;
     const char* name;
     const char* config_filename;
     volatile uint16_t* adc_raw;
